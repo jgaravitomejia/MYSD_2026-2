@@ -73,7 +73,7 @@ SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';
 
 \i Componentes.sql         -- 0
 \i ComponentesOK.sql       -- 0 (salen los "Prueba N OK")
-\i ComponentesNoOK.sql     -- 10 (6 + 4)
+\i ComponentesNoOK.sql     -- 7
 \i Actores.sql             -- 0
 \i Seguridad.sql           -- 0
 \i SeguridadOK.sql         -- 0

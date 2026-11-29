@@ -375,7 +375,8 @@ BEGIN;
 SELECT MIN(c.id_cliente) AS id_retirado FROM CLIENTES c
     WHERE EXISTS (SELECT 1 FROM VENTAS v WHERE v.id_cliente = c.id_cliente)
       AND NOT EXISTS (SELECT 1 FROM VENTAS v WHERE v.id_cliente = c.id_cliente AND v.estado_venta = 'Pendiente') \gset
-CALL mantener_cliente.retirar_datos(:id_retirado);
+UPDATE CLIENTES SET nombre = 'Cliente anonimo', telefono = '0000000', correo = NULL, notas = NULL,
+                    fecha_retiro = CURRENT_TIMESTAMP WHERE id_cliente = :id_retirado;
 UPDATE CLIENTES SET nombre = 'Otra vez yo' WHERE id_cliente = :id_retirado; --error esperado: A0034
 ROLLBACK;
 
@@ -391,12 +392,13 @@ ROLLBACK;
 -- Prueba 34: Registrar venta, adicionar
 -- Ni ventas nuevas: ya no tenemos cómo contactarlo.
 BEGIN;
-CALL mantener_cliente.retirar_datos(:id_retirado);
+UPDATE CLIENTES SET nombre = 'Cliente anonimo', telefono = '0000000', correo = NULL, notas = NULL,
+                    fecha_retiro = CURRENT_TIMESTAMP WHERE id_cliente = :id_retirado;
 INSERT INTO VENTAS (id_venta, metodo_pago, medio_entrega, id_cliente, id_ubicacion)
     VALUES (96201, 'Efectivo', 'Domicilio', :id_retirado, NULL); --error esperado: A0036
 ROLLBACK;
 
--- Prueba 35: Mantener cliente, suprimir datos
+-- Prueba 35: Mantener cliente, retirar datos
 -- Si el cliente tiene un pedido pendiente, todavía no se le pueden borrar los datos.
 BEGIN;
 UPDATE CLIENTES SET nombre = 'Cliente anonimo', telefono = '0000000', correo = NULL, notas = NULL,
