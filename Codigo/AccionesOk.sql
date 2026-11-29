@@ -15,8 +15,8 @@ DELETE FROM CLIENTES WHERE id_cliente = 94001;
 SELECT * FROM UBICACIONES WHERE id_cliente = 94001; --verificar que aparezcan 0 filas
 
 
--- Prueba 2: SET NULL en la ubicacion de un proveedor
--- Al borrar la ubicacion, el proveedor sigue existiendo pero sin ubicacion.
+-- Prueba 2: SET NULL en la ubicación de un proveedor
+-- Al borrar la ubicación, el proveedor sigue existiendo pero sin ubicación.
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente)
     VALUES (94003, 'Avenida 68 #10-05', NULL, 'Bogota', 'Cundinamarca', NULL, FALSE, NULL);
 
@@ -59,6 +59,6 @@ DELETE FROM CLIENTES WHERE id_cliente = 1;
 -- La venta 1 tiene productos, por eso no se puede borrar (debe salir ERROR).
 DELETE FROM VENTAS WHERE id_venta = 1;
 
--- Prueba 7: RESTRICT en la ubicacion de una venta
--- La ubicacion 657 es donde se entrego la venta 1, por eso no se puede borrar (debe salir ERROR).
+-- Prueba 7: RESTRICT en la ubicación de una venta
+-- La ubicación 657 es donde se entregó la venta 1, por eso no se puede borrar (debe salir ERROR).
 DELETE FROM UBICACIONES WHERE id_ubicacion = 657;

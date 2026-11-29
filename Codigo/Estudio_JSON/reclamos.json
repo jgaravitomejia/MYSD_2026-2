@@ -1,0 +1,61 @@
+{
+    "garantias": [
+        {
+            "codigo": "G0001",
+            "producto": "Bolso Vintage",
+            "venta": 1217,
+            "fecha": "2026-11-10",
+            "estado": "Aprobado",
+            "solucion": "Cambio",
+            "evidencia": {
+                "defecto": "Cremallera rota",
+                "fotos": ["bolso_1.jpg", "bolso_2.jpg"],
+                "diagnostico": {"de_fabrica": true, "revisado_por": "Encargado"}
+            }
+        },
+        {
+            "codigo": "G0002",
+            "producto": "Bolso Sport",
+            "venta": 1205,
+            "fecha": "2026-11-18",
+            "estado": "Abierto",
+            "evidencia": {
+                "defecto": "Costura suelta",
+                "fotos": ["manija.jpg"]
+            }
+        },
+        {
+            "codigo": "G0003",
+            "producto": "Bota Clasico",
+            "venta": 1180,
+            "fecha": "2026-10-05",
+            "estado": "Rechazado",
+            "evidencia": {
+                "defecto": "Suela despegada",
+                "fotos": ["suela_1.jpg", "suela_2.jpg", "suela_3.jpg"],
+                "diagnostico": {"de_fabrica": false, "revisado_por": "Administrador"}
+            }
+        }
+    ],
+    "devoluciones": [
+        {
+            "codigo": "D0001",
+            "producto": "Plataforma Clasico",
+            "venta": 1246,
+            "fecha": "2026-11-20",
+            "estado": "Cerrado",
+            "solucion": "Reembolso",
+            "motivo": "Talla equivocada",
+            "unidades": 1
+        },
+        {
+            "codigo": "D0002",
+            "producto": "Blusa Casual",
+            "venta": 1250,
+            "fecha": "2026-11-22",
+            "estado": "Abierto",
+            "motivo": "Color diferente",
+            "unidades": 2
+        }
+    ]
+}

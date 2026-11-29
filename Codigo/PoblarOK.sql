@@ -1,4 +1,4 @@
--- PoblarOK. Pytar-Shop
+-- PoblarOK. PytarShop
 -- Datos generados con Poblar_PytarShop.py (625 clientes)
 -- Total de filas: 10025
 --   CLIENTES           625
@@ -1746,7 +1746,7 @@ INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codi
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente) VALUES (1100, 'Diagonal 80 #14-73', 'Fontibon', 'Cartagena', 'Bolivar', NULL, TRUE, 625);
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente) VALUES (1101, 'Avenida 20 #63-18', 'Cedritos', 'Barranquilla', 'Atlantico', '982906', FALSE, 625);
 
--- PoblarOK. CRUD: Ubicaciones de proveedores (opcional, maximo una)
+-- PoblarOK. CRUD: Ubicaciones de proveedores (opcional, máximo una)
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente) VALUES (1102, 'Transversal 107 #89-70', 'Niza', 'Medellin', 'Antioquia', NULL, FALSE, NULL);
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente) VALUES (1103, 'Calle 117 #30-87', 'Niza', 'Medellin', 'Antioquia', '797803', FALSE, NULL);
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente) VALUES (1104, 'Calle 8 #25-51', 'Usaquen', 'Medellin', 'Antioquia', '906622', FALSE, NULL);

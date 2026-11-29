@@ -10,46 +10,46 @@ INSERT INTO CLIENTES (id_cliente, nombre, telefono, correo, notas)
 SELECT id_cliente, fecha_registro FROM CLIENTES WHERE id_cliente = 95001; --verificar que fecha_registro tenga la fecha de hoy
 
 
--- Prueba 2: Mantener ubicacion, adicionar
--- La primera ubicacion del cliente queda como principal aunque llegue con es_principal en FALSE.
+-- Prueba 2: Mantener ubicación, adicionar
+-- La primera ubicación del cliente queda como principal aunque llegue con es_principal en FALSE.
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente)
     VALUES (95001, 'Calle 10 #5-20', 'Centro', 'Bogota', 'Cundinamarca', NULL, FALSE, 95001);
 SELECT id_ubicacion, es_principal FROM UBICACIONES WHERE id_cliente = 95001; --verificar que 95001 aparezca en TRUE
 
 
--- Prueba 3: Mantener ubicacion, adicionar
--- Una segunda ubicacion queda como no principal.
+-- Prueba 3: Mantener ubicación, adicionar
+-- Una segunda ubicación queda como no principal.
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente)
     VALUES (95002, 'Carrera 7 #40-10', NULL, 'Bogota', 'Cundinamarca', NULL, FALSE, 95001);
 SELECT id_ubicacion, es_principal FROM UBICACIONES WHERE id_cliente = 95001 ORDER BY id_ubicacion; --verificar 95001 TRUE y 95002 FALSE
 
 
--- Prueba 4: Mantener ubicacion, modificar
--- Al marcar otra ubicacion como principal, la anterior deja de serlo.
+-- Prueba 4: Mantener ubicación, modificar
+-- Al marcar otra ubicación como principal, la anterior deja de serlo.
 UPDATE UBICACIONES SET es_principal = TRUE WHERE id_ubicacion = 95002;
 SELECT id_ubicacion, es_principal FROM UBICACIONES WHERE id_cliente = 95001 ORDER BY id_ubicacion; --verificar 95001 FALSE y 95002 TRUE
 
 
--- Prueba 5: Mantener ubicacion, modificar
--- Se pueden cambiar los datos de una ubicacion que nunca se uso en una venta.
+-- Prueba 5: Mantener ubicación, modificar
+-- Se pueden cambiar los datos de una ubicación que nunca se uso en una venta.
 UPDATE UBICACIONES SET calle = 'Calle 12 #5-30', barrio = 'La Candelaria' WHERE id_ubicacion = 95001;
 SELECT id_ubicacion, calle, barrio FROM UBICACIONES WHERE id_ubicacion = 95001; --verificar la nueva calle y el nuevo barrio
 
 
 -- Prueba 6: Mantener cliente, modificar
--- Se pueden cambiar el nombre y el telefono.
+-- Se pueden cambiar el nombre y el teléfono.
 UPDATE CLIENTES SET nombre = 'Cliente Prueba Modificado', telefono = '3005559999' WHERE id_cliente = 95001;
-SELECT id_cliente, nombre, telefono FROM CLIENTES WHERE id_cliente = 95001; --verificar el nuevo nombre y el nuevo telefono
+SELECT id_cliente, nombre, telefono FROM CLIENTES WHERE id_cliente = 95001; --verificar el nuevo nombre y el nuevo teléfono
 
 
--- Prueba 7: Mantener ubicacion, eliminar
--- Se puede eliminar una ubicacion que no es la principal y que no se uso en ventas.
+-- Prueba 7: Mantener ubicación, eliminar
+-- Se puede eliminar una ubicación que no es la principal y que no se uso en ventas.
 DELETE FROM UBICACIONES WHERE id_ubicacion = 95001;
 SELECT id_ubicacion FROM UBICACIONES WHERE id_cliente = 95001; --verificar que solo quede 95002
 
 
 -- Prueba 8: Mantener cliente, eliminar
--- Un cliente sin ventas se puede eliminar y su ubicacion principal se borra en cascada.
+-- Un cliente sin ventas se puede eliminar y su ubicación principal se borra en cascada.
 INSERT INTO CLIENTES (id_cliente, nombre, telefono, correo, notas)
     VALUES (95002, 'Cliente Sin Ventas', '3005550002', NULL, NULL);
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente)
@@ -59,13 +59,13 @@ SELECT * FROM UBICACIONES WHERE id_cliente = 95002; --verificar que aparezcan 0 
 
 
 -- Prueba 9: Mantener proveedor, adicionar y modificar
--- La fecha la pone el DEFAULT y se pueden cambiar el nombre y el telefono.
+-- La fecha la pone el DEFAULT y se pueden cambiar el nombre y el teléfono.
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente)
     VALUES (95004, 'Avenida 30 #12-40', NULL, 'Bogota', 'Cundinamarca', NULL, FALSE, NULL);
 INSERT INTO PROVEEDORES (id_proveedor, nombre, telefono, correo, id_ubicacion)
     VALUES (95001, 'Proveedor Prueba', '6015550001', 'prueba95001@proveedor.co', 95004);
 UPDATE PROVEEDORES SET nombre = 'Proveedor Prueba SAS', telefono = '6015559999' WHERE id_proveedor = 95001;
-SELECT id_proveedor, nombre, telefono, fecha_registro FROM PROVEEDORES WHERE id_proveedor = 95001; --verificar nombre, telefono y fecha de hoy
+SELECT id_proveedor, nombre, telefono, fecha_registro FROM PROVEEDORES WHERE id_proveedor = 95001; --verificar nombre, teléfono y fecha de hoy
 
 
 -- Prueba 10: Mantener producto, adicionar
@@ -88,7 +88,7 @@ SELECT id_producto, categoria FROM ACCESORIOS WHERE id_producto = 95002; --verif
 
 
 -- Prueba 12: Mantener producto, modificar
--- Al cambiar el stock, el estado se actualiza solo; el precio tambien se puede cambiar.
+-- Al cambiar el stock, el estado se actualiza solo; el precio también se puede cambiar.
 UPDATE PRODUCTOS SET stock = 0, precio_referencia = 125000 WHERE id_producto = 95002;
 SELECT id_producto, stock, estado, precio_referencia FROM PRODUCTOS WHERE id_producto = 95002; --verificar stock 0, Agotado y precio 125000
 UPDATE PRODUCTOS SET stock = 3 WHERE id_producto = 95002;
@@ -111,7 +111,7 @@ SELECT id_producto, stock, estado FROM PRODUCTOS WHERE id_producto = 95001; --ve
 
 
 -- Prueba 15: Registrar compra, modificar
--- Al cancelar la compra se retiran del stock las unidades que habia ingresado.
+-- Al cancelar la compra se retiran del stock las unidades que había ingresado.
 INSERT INTO COMPRAS (id_compra, observacion, id_proveedor)
     VALUES (95002, 'Compra para cancelar', 95001);
 INSERT INTO DETALLESDECOMPRAS (id_compra, id_producto, cantidad, precio_compra)
@@ -123,19 +123,19 @@ SELECT id_compra, estado_compra FROM COMPRAS WHERE id_compra = 95002; --verifica
 
 
 -- Prueba 16: Registrar venta, adicionar
--- Si no se indica la ubicacion de entrega, se usa la principal del cliente. El estado queda 'Pendiente'.
+-- Si no se indica la ubicación de entrega, se usa la principal del cliente. El estado queda 'Pendiente'.
 INSERT INTO VENTAS (id_venta, metodo_pago, medio_entrega, observaciones, id_cliente, id_ubicacion)
     VALUES (95001, 'Transferencia', 'Domicilio', NULL, 95001, NULL);
-SELECT id_venta, estado_venta, id_ubicacion FROM VENTAS WHERE id_venta = 95001; --verificar Pendiente y ubicacion 95002
+SELECT id_venta, estado_venta, id_ubicacion FROM VENTAS WHERE id_venta = 95001; --verificar Pendiente y ubicación 95002
 
 
 -- Prueba 17: Registrar venta, adicionar
--- Se puede indicar otra ubicacion, siempre que sea del mismo cliente.
+-- Se puede indicar otra ubicación, siempre que sea del mismo cliente.
 INSERT INTO UBICACIONES (id_ubicacion, calle, barrio, ciudad, departamento, codigo_postal, es_principal, id_cliente)
     VALUES (95005, 'Calle 26 #68-35', NULL, 'Bogota', 'Cundinamarca', NULL, FALSE, 95001);
 INSERT INTO VENTAS (id_venta, metodo_pago, medio_entrega, observaciones, id_cliente, id_ubicacion)
     VALUES (95002, 'Efectivo', 'Paqueteria', NULL, 95001, 95005);
-SELECT id_venta, id_ubicacion FROM VENTAS WHERE id_venta = 95002; --verificar ubicacion 95005
+SELECT id_venta, id_ubicacion FROM VENTAS WHERE id_venta = 95002; --verificar ubicación 95005
 
 
 -- Prueba 18: Registrar venta, adicionar productos
@@ -162,7 +162,7 @@ SELECT id_producto, stock, estado FROM PRODUCTOS WHERE id_producto = 95002; --ve
 
 
 -- Prueba 21: Registrar factura, adicionar (venta)
--- El total se calcula con los productos de la venta: 2 * 180000 - 10000 = 350000.
+-- El total se calcula con los productos de la venta: 2 por 180000, menos 10000 de descuento, da 350000.
 -- El total que se inserta (1) es provisional y lo reemplaza el disparador.
 INSERT INTO FACTURAS (id_factura, total, observaciones)
     VALUES (95001, 1, NULL);
@@ -193,11 +193,11 @@ SELECT id_factura, estado_factura FROM FACTURAS WHERE id_factura = 95001; --veri
 
 
 -- Prueba 25: Mantener proveedor
--- Si se elimina la ubicacion del proveedor, queda sin ubicacion (la FK la pone en NULL).
+-- Si se elimina la ubicación del proveedor, queda sin ubicación (la FK la pone en NULL).
 DELETE FROM UBICACIONES WHERE id_ubicacion = 95004;
 SELECT id_proveedor, id_ubicacion FROM PROVEEDORES WHERE id_proveedor = 95001; --verificar que id_ubicacion aparezca en NULL
 
 --chao pruebas
 ROLLBACK;
-SELECT COUNT(*) FROM CLIENTES WHERE id_cliente >= 95001; --verificar 0: la base quedo como antes
+SELECT COUNT(*) FROM CLIENTES WHERE id_cliente >= 95001; --verificar 0: la base quedó como antes
 --si aplicamos transacciones

@@ -1,15 +1,15 @@
 --Historia: Los regalos de diciembre de Camilo
--- Es diciembre en Pytar-Shop y empieza la temporada de regalos. El Encargado de inventario prepara la
--- mercancia de temporada, el Vendedor atiende a Camilo, que compra regalos para el y para su mamá en Cali,
--- y el Administrador se encarga de las facturas. No todo sale bien: llegan productos danados, una direccion
+-- Es diciembre en PytarShop y empieza la temporada de regalos. El Encargado de inventario prepara la
+-- mercancía de temporada, el Vendedor atiende a Camilo, que compra regalos para el y para su mamá en Cali,
+-- y el Administrador se encarga de las facturas. No todo sale bien: llegan productos dañados, una dirección
 -- esta mal escrita y Camilo pide cambiar una factura.
 
 
 
--- La manana: la mercancia de temporada
+-- La mañana: la mercancía de temporada
 
--- Paso 1. El Encargado registra los dos productos de temporada: un bolso navideno y una camisa estampada.
--- Todavia no hay unidades, asi que quedan Agotados
+-- Paso 1. El Encargado registra los dos productos de temporada: un bolso navideño y una camisa estampada.
+-- Todavía no hay unidades, así que quedan Agotados
 SET ROLE encargado_inventario;
 CALL mantener_producto.adicionar_accesorio(97801, 'Bolso Navideno', 'Bolso rojo de temporada', 189000, 'Totto', 0, NULL,
                                            'Bolso', 'Lona', '30x25 cm');
@@ -17,11 +17,11 @@ CALL mantener_producto.adicionar_ropa(97802, 'Camisa Estampada', 'Camisa con est
                                       'M', 'Unisex', 'Camisa', 'Algodon');
 SELECT id_producto, nombre, precio_referencia, stock, estado FROM PRODUCTOS WHERE id_producto IN (97801, 97802) ORDER BY id_producto;
 
--- Paso 2. Por error registro el bolso dos veces; como el repetido no tiene compras ni ventas, lo elimina
+-- Paso 2. Por error registró el bolso dos veces; como el repetido no tiene compras ni ventas, lo elimina
 CALL mantener_producto.adicionar_accesorio(97803, 'Bolso Navideno', 'Bolso rojo de temporada', 189000, 'Totto', 0, NULL,
                                            'Bolso', 'Lona', '30x25 cm');
 CALL mantener_producto.eliminar(97803);
-SELECT COUNT(*) AS bolsos_repetidos FROM PRODUCTOS WHERE id_producto = 97803; --0: se borro junto con su tipo
+SELECT COUNT(*) AS bolsos_repetidos FROM PRODUCTOS WHERE id_producto = 97803; --0: se borró junto con su tipo
 
 -- Paso 3. Llega el primer pedido del proveedor de siempre (el 1): 8 bolsos y 12 camisas.
 -- El stock sube solo y los productos pasan a Disponible
@@ -30,7 +30,7 @@ CALL registrar_compra.adicionar_producto(97801, 97801, 8, 95000);
 CALL registrar_compra.adicionar_producto(97801, 97802, 12, 25000);
 SELECT id_producto, nombre, stock, estado FROM PRODUCTOS WHERE id_producto IN (97801, 97802) ORDER BY id_producto;
 
--- Paso 4. Llega un segundo pedido con 5 bolsos mas, pero al revisarlos tienen la cremallera danada.
+-- Paso 4. Llega un segundo pedido con 5 bolsos más, pero al revisarlos tienen la cremallera dañada.
 -- El Encargado cancela esa compra y las 5 unidades salen del stock (de 13 vuelve a 8)
 CALL registrar_compra.adicionar(97802, 1, 'Refuerzo de bolsos');
 CALL registrar_compra.adicionar_producto(97802, 97801, 5, 95000);
@@ -47,7 +47,7 @@ SELECT id_factura, fecha_emision, total, estado_factura FROM FACTURAS WHERE id_f
 RESET ROLE;
 
 
--- El mediodia: llega Camilo
+-- El mediodía: llega Camilo
 
 -- Paso 6. Camilo es cliente nuevo; el Vendedor lo registra con su apartamento en Chapinero
 SET ROLE vendedor;
@@ -57,18 +57,18 @@ SELECT c.id_cliente, c.nombre, u.id_ubicacion, u.calle, u.es_principal
 FROM CLIENTES c JOIN UBICACIONES u ON u.id_cliente = c.id_cliente
 WHERE c.id_cliente = 97801;
 
--- Paso 7. Uno de los regalos es para su mamá, que vive en Cali; el Vendedor agrega esa direccion
+-- Paso 7. Uno de los regalos es para su mamá, que vive en Cali; el Vendedor agrega esa dirección
 -- sin cambiar la principal
 CALL mantener_ubicacion.adicionar(97802, 97801, 'Carrera 100 #11-60', 'Ciudad Jardin', 'Cali', 'Valle', NULL, FALSE);
 SELECT id_ubicacion, calle, ciudad, es_principal FROM UBICACIONES WHERE id_cliente = 97801 ORDER BY id_ubicacion;
 
--- Paso 8. Primera venta: una camisa para Camilo. No se indica direccion, asi que se entrega en su apartamento
+-- Paso 8. Primera venta: una camisa para Camilo. No se indica dirección, así que se entrega en su apartamento
 CALL registrar_venta.adicionar(97801, 97801, 'Transferencia', 'Domicilio', NULL, NULL);
 CALL registrar_venta.adicionar_producto(97801, 97802, 1, 59900, NULL);
 SELECT id_venta, estado_venta, id_ubicacion FROM VENTAS WHERE id_venta = 97801;
 
--- Paso 9. Segunda venta: 2 bolsos y una camisa para la mamá, enviados por paqueteria a Cali y pagados
--- contraentrega. Aqui si se indica la direccion de entrega (la de Cali)
+-- Paso 9. Segunda venta: 2 bolsos y una camisa para la mamá, enviados por paquetería a Cali y pagados
+-- contraentrega. Aquí sí se indica la dirección de entrega (la de Cali)
 CALL registrar_venta.adicionar(97802, 97801, 'Contraentrega', 'Paqueteria', 'Regalo, no incluir precios', 97802);
 CALL registrar_venta.adicionar_producto(97802, 97801, 2, 189000, NULL);
 CALL registrar_venta.adicionar_producto(97802, 97802, 1, 59900, NULL);
@@ -77,7 +77,7 @@ FROM VENTAS v JOIN UBICACIONES u ON u.id_ubicacion = v.id_ubicacion
 WHERE v.id_cliente = 97801 ORDER BY v.id_venta;
 SELECT id_producto, nombre, stock FROM PRODUCTOS WHERE id_producto IN (97801, 97802) ORDER BY id_producto;
 
--- Paso 10. Camilo se entusiasma y quiere 10 bolsos mas para regalar en su oficina, pero solo quedan 6
+-- Paso 10. Camilo se entusiasma y quiere 10 bolsos más para regalar en su oficina, pero solo quedan 6
 -- debe fallar: no hay stock suficiente (tg_detallesdeventas)
 CALL registrar_venta.adicionar_producto(97801, 97801, 10, 189000, NULL);
 
@@ -102,20 +102,20 @@ CALL registrar_factura.modificar_estado(97802, 'Pagada');
 SELECT id_factura, estado_factura FROM FACTURAS WHERE id_factura = 97802;
 
 -- Paso 14. Camilo pide que la factura de los regalos de su mamá salga a nombre de su empresa.
--- Como todavia no esta pagada, el Administrador la elimina y la vuelve a generar con la observacion
+-- Como todavía no está pagada, el Administrador la elimina y la vuelve a generar con la observación
 CALL registrar_factura.eliminar(97803);
 CALL registrar_factura.adicionar_de_venta(97804, 97802, 'GUIA-97802', 'A nombre de Herrera Diseno S.A.S.');
 SELECT fv.id_venta, f.id_factura, f.total, f.observaciones
 FROM FACTURAS f JOIN FACTURASVENTA fv ON fv.id_factura = f.id_factura
 WHERE fv.id_venta = 97802;
 
--- Paso 15. Camilo tambien quiere cambiar la factura de su camisa
--- debe fallar: esa factura ya esta pagada y no se puede eliminar (tg_facturas)
+-- Paso 15. Camilo también quiere cambiar la factura de su camisa
+-- debe fallar: esa factura ya está pagada y no se puede eliminar (tg_facturas)
 CALL registrar_factura.eliminar(97802);
 RESET ROLE;
 
 
--- Al dia siguiente: las entregas
+-- Al día siguiente: las entregas
 
 -- Paso 16. Los dos pedidos se entregan y el Vendedor los marca como Completados
 SET ROLE vendedor;
@@ -123,8 +123,8 @@ CALL registrar_venta.completar(97801);
 CALL registrar_venta.completar(97802);
 SELECT id_venta, estado_venta FROM VENTAS WHERE id_cliente = 97801 ORDER BY id_venta;
 
--- Paso 17. La mamá de Camilo avisa que su casa es la 11-62 y no la 11-60, y el Vendedor intenta corregirla
--- debe fallar: esa direccion ya se uso en una venta y no se puede modificar (tg_ubicaciones)
+-- Paso 17. La mamá de Camilo avisa que el número de su casa termina en 62 y no en 60, y el Vendedor intenta corregirla
+-- debe fallar: esa dirección ya se uso en una venta y no se puede modificar (tg_ubicaciones)
 CALL mantener_ubicacion.modificar(97802, 'Carrera 100 #11-62', 'Ciudad Jardin', 'Cali', 'Valle', NULL);
 RESET ROLE;
 
@@ -147,7 +147,7 @@ FETCH ALL IN cur_ventas_cliente;
 COMMIT;
 RESET ROLE;
 
--- Paso 21. El Administrador revisa con la vista de informes cuanto ha comprado Camilo en la temporada
+-- Paso 21. El Administrador revisa con la vista de informes cuánto ha comprado Camilo en la temporada
 SET ROLE administrador;
 SELECT cc.nombre, cc.ciudad, COUNT(DISTINCT lv.id_venta) AS compras, SUM(lv.subtotal) AS total_comprado
 FROM VW_LINEAS_VENTA lv JOIN VW_CLIENTES_CONTACTO cc ON cc.id_cliente = lv.id_cliente

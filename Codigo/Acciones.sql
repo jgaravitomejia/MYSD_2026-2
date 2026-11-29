@@ -6,7 +6,7 @@ ALTER TABLE UBICACIONES
     ADD CONSTRAINT FK_UBICACIONES_CLIENTES FOREIGN KEY (id_cliente)
     REFERENCES CLIENTES (id_cliente) ON DELETE CASCADE;
 
--- La ubicacion del proveedor es opcional: si se elimina, el proveedor queda sin ubicacion
+-- La ubicación del proveedor es opcional: si se elimina, el proveedor queda sin ubicación
 ALTER TABLE PROVEEDORES
     DROP CONSTRAINT FK_PROVEEDORES_UBICACIONES,
     ADD CONSTRAINT FK_PROVEEDORES_UBICACIONES FOREIGN KEY (id_ubicacion)
@@ -52,7 +52,7 @@ ALTER TABLE VENTAS
     ADD CONSTRAINT FK_VENTAS_CLIENTES FOREIGN KEY (id_cliente)
     REFERENCES CLIENTES (id_cliente) ON DELETE RESTRICT;
 
--- No se puede eliminar una ubicacion que ya se uso en una venta
+-- No se puede eliminar una ubicación que ya se uso en una venta
 ALTER TABLE VENTAS
     DROP CONSTRAINT FK_VENTAS_UBICACIONES,
     ADD CONSTRAINT FK_VENTAS_UBICACIONES FOREIGN KEY (id_ubicacion)
@@ -70,7 +70,7 @@ ALTER TABLE DETALLESDEVENTAS
     ADD CONSTRAINT FK_DETALLESVENTA_PRODUCTOS FOREIGN KEY (id_producto)
     REFERENCES PRODUCTOS (id_producto) ON DELETE RESTRICT;
 
--- Si se elimina una factura (solo es posible si no esta pagada), su subtipo se elimina con ella
+-- Si se elimina una factura (solo es posible si no está pagada), su subtipo se elimina con ella
 ALTER TABLE FACTURASVENTA
     DROP CONSTRAINT FK_FACTURASVENTA_FACTURAS,
     ADD CONSTRAINT FK_FACTURASVENTA_FACTURAS FOREIGN KEY (id_factura)

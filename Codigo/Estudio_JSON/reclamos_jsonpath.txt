@@ -1,0 +1,87 @@
+JSONPath sobre reclamos.json (sintaxis de la clase, se prueba en jsonpath.com)
+Cada consulta: la pregunta, la expresion y el resultado esperado.
+
+
+NAVEGACION ($ raiz, .atributo, [indice], *, .., [a, b])
+
+- Los codigos de todas las garantias
+  $.garantias[*].codigo
+  Resultado: ["G0001", "G0002", "G0003"]
+
+- Todos los atributos de la primera devolucion
+  $.devoluciones[0].*
+  Resultado: ["D0001", "Plataforma Clasico", 1246, "2026-11-20", "Cerrado", "Reembolso", "Talla equivocada", 1]
+
+- Todas las fotos, esten donde esten
+  $..fotos[*]
+  Resultado: ["bolso_1.jpg", "bolso_2.jpg", "manija.jpg", "suela_1.jpg", "suela_2.jpg", "suela_3.jpg"]
+
+- El codigo y el producto de todos los reclamos (garantias y devoluciones)
+  $.*[*]['codigo','producto']
+  Resultado: ["G0001", "Bolso Vintage", "G0002", "Bolso Sport", "G0003", "Bota Clasico", "D0001", "Plataforma Clasico", "D0002", "Blusa Casual"]
+
+- El defecto de cada garantia
+  $.garantias[*].evidencia.defecto
+  Resultado: ["Cremallera rota", "Costura suelta", "Suela despegada"]
+
+
+CONDICIONES ([?(condicion)], existe, !, &&, ||)
+
+- Codigo de las devoluciones de mas de una unidad
+  $.devoluciones[?(@.unidades > 1)].codigo
+  Resultado: ["D0002"]
+
+- Codigo de los reclamos que ya tienen solucion (existe el atributo)
+  $.*[?(@.solucion)].codigo
+  Resultado: ["G0001", "D0001"]
+
+- Codigo de los reclamos que NO tienen solucion
+  $.*[?(!@.solucion)].codigo
+  Resultado: ["G0002", "G0003", "D0002"]
+
+- Producto de las garantias con diagnostico de fabrica
+  $.garantias[?(@.evidencia.diagnostico.de_fabrica == true)].producto
+  Resultado: ["Bolso Vintage"]
+
+- Codigo de las garantias sin diagnostico
+  $.garantias[?(!@.evidencia.diagnostico)].codigo
+  Resultado: ["G0002"]
+
+- Codigo de los reclamos abiertos o aprobados
+  $.*[?(@.estado == 'Abierto' || @.estado == 'Aprobado')].codigo
+  Resultado: ["G0001", "G0002", "D0002"]
+
+- Garantias que tienen minimo 2 fotos (existe la foto de la posicion 1)
+  $.garantias[?(@.evidencia.fotos[1])].codigo
+  Resultado: ["G0001", "G0003"]
+
+
+FUNCIONES (length, match, search)
+
+- Garantias con mas de 2 fotos
+  $.garantias[?(length(@.evidencia.fotos) > 2)].codigo
+  Resultado: ["G0003"]
+
+- Productos cuyo codigo es de garantia (G y 4 numeros)
+  $.*[?(match(@.codigo, 'G[0-9]{4}'))].producto
+  Resultado: ["Bolso Vintage", "Bolso Sport", "Bota Clasico"]
+
+- Reclamos de productos que en su nombre tienen Bolso
+  $.*[?(search(@.producto, 'Bolso'))].codigo
+  Resultado: ["G0001", "G0002"]
+
+- Productos con nombre de menos de 12 caracteres
+  $.*[?(length(@.producto) < 12)].producto
+  Resultado: ["Bolso Sport"]
+
+
+PARA TODO: [?(! @.arreglo[?(! condicion)])]  (no existe uno que no cumpla)
+
+- Garantias en las que todas las fotos tienen un numero en el nombre
+  $.garantias[?(!@.evidencia.fotos[?(!search(@, '[0-9]'))])].codigo
+  Resultado: ["G0001", "G0003"]
+
+- Garantias en las que todas las fotos son del bolso (empiezan por bolso)
+  $.garantias[?(!@.evidencia.fotos[?(!match(@, 'bolso.*'))])].codigo
+  Resultado: ["G0001"]
+

@@ -1,14 +1,20 @@
 --Disparadores
 
--- UBICACIONES. Mantener ubicacion
+-- UBICACIONES. Mantener ubicación
 CREATE OR REPLACE FUNCTION fn_ubicaciones()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Adicionar
     IF TG_OP = 'INSERT' THEN
-        -- tg.automatiza: la primera ubicacion de un cliente queda como principal;
+        -- tg.automatiza: la primera ubicación de un cliente queda como principal;
         -- si ya tiene y la nueva llega como principal, la anterior deja de serlo
         IF NEW.id_cliente IS NOT NULL THEN
+            -- tg.restringe: a un cliente que pidió borrar su información no se le registran direcciones nuevas
+            IF EXISTS (SELECT 1 FROM CLIENTES WHERE id_cliente = NEW.id_cliente AND fecha_retiro IS NOT NULL) THEN
+                RAISE EXCEPTION USING MESSAGE = 'Este cliente ya pidio borrar su informacion; no se le pueden registrar ubicaciones.',
+                ERRCODE = 'A0035';
+            END IF;
+
             IF NOT EXISTS (SELECT 1 FROM UBICACIONES WHERE id_cliente = NEW.id_cliente) THEN
                 NEW.es_principal := TRUE;
             ELSIF NEW.es_principal THEN
@@ -23,28 +29,31 @@ BEGIN
 
     -- Modificar
     IF TG_OP = 'UPDATE' THEN
-        -- tg.restringe: una ubicacion no puede pasar a ser de otro cliente
+        -- tg.restringe: una ubicación no puede pasar a ser de otro cliente
         IF NEW.id_cliente IS DISTINCT FROM OLD.id_cliente THEN
             RAISE EXCEPTION USING MESSAGE = 'Una ubicacion no puede cambiar de cliente.',
             ERRCODE = 'A0001';
         END IF;
 
-        -- tg.restringe: no se pueden modificar los datos de una ubicacion que ya se uso en una venta
+        -- tg.restringe: no se pueden modificar los datos de una ubicación que ya se uso en una venta
+        --  cuando el cliente pidió borrar su información, ahí si se borra la calle
+        -- aunque la dirección se haya usado, porque su derecho a que lo borremos pesa más que el historial
         IF (NEW.calle, NEW.barrio, NEW.ciudad, NEW.departamento, NEW.codigo_postal)
            IS DISTINCT FROM (OLD.calle, OLD.barrio, OLD.ciudad, OLD.departamento, OLD.codigo_postal)
-           AND EXISTS (SELECT 1 FROM VENTAS WHERE id_ubicacion = OLD.id_ubicacion) THEN
+           AND EXISTS (SELECT 1 FROM VENTAS WHERE id_ubicacion = OLD.id_ubicacion)
+           AND NOT EXISTS (SELECT 1 FROM CLIENTES WHERE id_cliente = OLD.id_cliente AND fecha_retiro IS NOT NULL) THEN
             RAISE EXCEPTION USING MESSAGE = 'No se pueden modificar los datos de una ubicacion que ya se uso en una venta.',
             ERRCODE = 'A0002';
         END IF;
 
         -- tg.restringe: la principal no se desmarca directamente, se marca otra como principal.
        
-        IF OLD.es_principal AND NOT NEW.es_principal AND pg_trigger_depth() = 1 THEN  -- pg_trigger_depth() = 1 indica que el cambio lo pidio el usuario 
+        IF OLD.es_principal AND NOT NEW.es_principal AND pg_trigger_depth() = 1 THEN  -- solo si el cambio lo pidió una persona y no la propia base
             RAISE EXCEPTION USING MESSAGE = 'Para cambiar la ubicacion principal se debe marcar otra ubicacion como principal.',
             ERRCODE = 'A0003';
         END IF;
 
-        -- tg.automatiza: al marcar una ubicacion como principal, la anterior deja de serlo
+        -- tg.automatiza: al marcar una ubicación como principal, la anterior deja de serlo
         IF NEW.es_principal AND NOT OLD.es_principal THEN
             UPDATE UBICACIONES
                 SET es_principal = FALSE
@@ -57,8 +66,8 @@ BEGIN
     END IF;
 
     -- Eliminar
-    -- tg.restringe: no se puede eliminar la ubicacion principal del cliente.
-    -- Si el cliente se esta eliminando, sus ubicaciones se borran en cascada y eso si se permite
+    -- tg.restringe: no se puede eliminar la ubicación principal del cliente.
+    -- Si lo que se está eliminando es el cliente completo, sus direcciones se van con el y eso sí se permite
     IF OLD.es_principal AND EXISTS (SELECT 1 FROM CLIENTES WHERE id_cliente = OLD.id_cliente) THEN
         RAISE EXCEPTION USING MESSAGE = 'No se puede eliminar la ubicacion principal del cliente.',
         ERRCODE = 'A0004';
@@ -75,14 +84,40 @@ CREATE OR REPLACE TRIGGER tg_ubicaciones
 
 
 -- CLIENTES. Mantener cliente
--- Adicionar: la fecha de registro la pone el DEFAULT y el correo repetido lo impide UK_CLIENTES_CORREO
--- Eliminar: un cliente con ventas no se puede eliminar por FK_VENTAS_CLIENTES con RESTRICT;
--- si no tiene ventas, sus ubicaciones se borran en cascada por FK_UBICACIONES_CLIENTES
+-- Al adicionar, la fecha de registro la pone la base sola y el correo repetido lo frena la regla de correo único.
+-- Un cliente con ventas no se puede eliminar; si no tiene ventas, sus direcciones se borran con el.
 CREATE OR REPLACE FUNCTION fn_clientes()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Modificar
-    -- tg.restringe: del cliente solo se pueden modificar el nombre y el telefono
+    -- tg.restringe: si el cliente ya pidió borrar su información, su registro queda congelado.
+    -- Lo que queda de el es solo lo necesario para que las ventas y facturas viejas sigan cuadrando.
+    IF OLD.fecha_retiro IS NOT NULL THEN
+        RAISE EXCEPTION USING MESSAGE = 'Este cliente ya pidio borrar su informacion; su registro no se puede modificar.',
+        ERRCODE = 'A0034';
+    END IF;
+
+    -- Suprimir datos (el cliente pide que borremos su información)
+    -- Es el único caso en que se pueden tocar el correo y las notas, porque se vacian.
+    IF NEW.fecha_retiro IS NOT NULL THEN
+        -- tg.restringe: no se le pueden borrar los datos a alguien con pedidos pendientes,
+        -- porque todavía necesitamos su teléfono y su dirección para entregarlos.
+        -- Primero se completan o se cancelan.
+        IF EXISTS (SELECT 1 FROM VENTAS WHERE id_cliente = OLD.id_cliente AND estado_venta = 'Pendiente') THEN
+            RAISE EXCEPTION USING MESSAGE = 'El cliente tiene pedidos pendientes; hay que completarlos o cancelarlos antes de borrar su informacion.',
+            ERRCODE = 'A0037';
+        END IF;
+
+        -- El id y la fecha de registro no cambian ni siquiera aquí
+        IF (NEW.id_cliente, NEW.fecha_registro) IS DISTINCT FROM (OLD.id_cliente, OLD.fecha_registro) THEN
+            RAISE EXCEPTION USING MESSAGE = 'Del cliente solo se pueden modificar el nombre y el telefono.',
+            ERRCODE = 'A0005';
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    -- tg.restringe: en el día a día, del cliente solo se pueden modificar el nombre y el teléfono
     IF (NEW.id_cliente, NEW.correo, NEW.fecha_registro, NEW.notas)
        IS DISTINCT FROM (OLD.id_cliente, OLD.correo, OLD.fecha_registro, OLD.notas) THEN
         RAISE EXCEPTION USING MESSAGE = 'Del cliente solo se pueden modificar el nombre y el telefono.',
@@ -100,14 +135,27 @@ CREATE OR REPLACE TRIGGER tg_clientes
 
 
 -- PROVEEDORES. Mantener proveedor
--- Adicionar: la fecha de registro la pone el DEFAULT y el correo repetido lo impide UK_PROVEEDORES_CORREO
--- Eliminar: un proveedor con compras no se puede eliminar por FK_COMPRAS_PROVEEDORES con RESTRICT
+-- Al adicionar, la fecha de registro la pone la base sola y el correo repetido lo frena la regla de correo único.
+-- Un proveedor al que ya se le compró no se puede eliminar.
 CREATE OR REPLACE FUNCTION fn_proveedores()
 RETURNS TRIGGER AS $$
 BEGIN
+    -- Adicionar
+    IF TG_OP = 'INSERT' THEN
+        -- tg.restringe: la dirección de un proveedor tiene que ser suya, no la de un cliente.
+        IF NEW.id_ubicacion IS NOT NULL
+           AND EXISTS (SELECT 1 FROM UBICACIONES
+                       WHERE id_ubicacion = NEW.id_ubicacion AND id_cliente IS NOT NULL) THEN
+            RAISE EXCEPTION USING MESSAGE = 'La ubicacion del proveedor no puede ser la de un cliente.',
+            ERRCODE = 'A0033';
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
     -- Modificar
-    -- tg.restringe: del proveedor solo se pueden modificar el nombre y el telefono.
-    -- Si su ubicacion se elimina, FK_PROVEEDORES_UBICACIONES la pone en NULL 
+    -- tg.restringe: del proveedor solo se pueden modificar el nombre y el teléfono.
+    -- Si se elimina la dirección del proveedor, la base lo deja sin dirección, y eso sí se permite
     IF (NEW.id_proveedor, NEW.correo, NEW.fecha_registro)
        IS DISTINCT FROM (OLD.id_proveedor, OLD.correo, OLD.fecha_registro)
        OR (NEW.id_ubicacion IS DISTINCT FROM OLD.id_ubicacion AND pg_trigger_depth() = 1) THEN
@@ -119,34 +167,41 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Ahora también se dispara al insertar, para poder revisar la ubicación del proveedor nuevo
 CREATE OR REPLACE TRIGGER tg_proveedores
-    BEFORE UPDATE ON PROVEEDORES
+    BEFORE INSERT OR UPDATE ON PROVEEDORES
     FOR EACH ROW
     EXECUTE FUNCTION fn_proveedores();
 
 
 -- PRODUCTOS. Mantener producto
--- Eliminar: un producto que ya esta en compras o ventas no se puede eliminar por
--- FK_DETALLESCOMPRA_PRODUCTOS y FK_DETALLESVENTA_PRODUCTOS con RESTRICT;
--- si no tiene movimientos, su subtipo se borra en cascada
+-- Un producto que ya se compró o se vendió no se puede eliminar; si nunca se movió,
+-- se elimina junto con su parte de ropa, calzado o accesorio.
 CREATE OR REPLACE FUNCTION fn_productos()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Adicionar
     IF TG_OP = 'INSERT' THEN
-        -- tg.automatiza: el estado se asigna segun el stock (la fecha de ingreso la pone el DEFAULT)
+        -- tg.automatiza: el estado se asigna segun el stock (la fecha de ingreso la pone la base sola)
         NEW.estado := CASE WHEN NEW.stock > 0 THEN 'Disponible' ELSE 'Agotado' END;
 
         RETURN NEW;
     END IF;
 
     -- Modificar
-    -- tg.restringe: del producto solo se pueden modificar el precio de referencia y el stock
-    -- (el estado tampoco, porque lo actualiza este mismo disparador)
-    IF (NEW.id_producto, NEW.nombre, NEW.descripcion, NEW.marca, NEW.fecha_ingreso, NEW.imagen_url, NEW.estado)
-       IS DISTINCT FROM (OLD.id_producto, OLD.nombre, OLD.descripcion, OLD.marca, OLD.fecha_ingreso, OLD.imagen_url, OLD.estado) THEN
-        RAISE EXCEPTION USING MESSAGE = 'Del producto solo se pueden modificar el precio de referencia y el stock.',
+    -- tg.restringe: del producto solo se pueden modificar el precio de referencia, el stock y el estado
+    IF (NEW.id_producto, NEW.nombre, NEW.descripcion, NEW.marca, NEW.fecha_ingreso, NEW.imagen_url)
+       IS DISTINCT FROM (OLD.id_producto, OLD.nombre, OLD.descripcion, OLD.marca, OLD.fecha_ingreso, OLD.imagen_url) THEN
+        RAISE EXCEPTION USING MESSAGE = 'Del producto solo se pueden modificar el precio de referencia, el stock y el estado.',
         ERRCODE = 'A0007';
+    END IF;
+
+    -- tg.restringe: el estado se puede cambiar a mano
+    IF NEW.estado IS DISTINCT FROM OLD.estado AND pg_trigger_depth() = 1 THEN
+        IF NEW.estado = 'Agotado' OR NEW.stock = 0 THEN
+            RAISE EXCEPTION USING MESSAGE = 'El estado Agotado lo pone la base sola; a mano solo se elige Disponible, Reservado o Descontinuado y con unidades en stock.',
+            ERRCODE = 'A0025';
+        END IF;
     END IF;
 
     -- tg.automatiza: sin unidades queda 'Agotado' y con unidades no puede seguir 'Agotado'.
@@ -168,7 +223,7 @@ CREATE OR REPLACE TRIGGER tg_productos
 
 
 -- ROPA, CALZADO, ACCESORIOS. Mantener producto
--- La misma funcion se usa en las tres tablas; TG_TABLE_NAME dice en cual se esta insertando
+-- La misma revisión sirve para las tres tablas; la base nos dice en cuál de ellas se está registrando
 CREATE OR REPLACE FUNCTION fn_subtipos()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -202,11 +257,12 @@ CREATE OR REPLACE TRIGGER tg_accesorios
 
 
 -- COMPRAS. Registrar compra
--- Adicionar: la fecha y el estado 'Recibida' los pone el DEFAULT y el proveedor registrado lo exige FK_COMPRAS_PROVEEDORES
+-- Al adicionar, la fecha y el estado Recibida los pone la base sola, y el proveedor tiene que existir.
 CREATE OR REPLACE FUNCTION fn_compras()
 RETURNS TRIGGER AS $$
 DECLARE v_detalle RECORD;
         v_stock INTEGER;
+        v_estado_factura VARCHAR(20);   -- estado de la factura de la compra, si tiene
 BEGIN
     -- Eliminar
     -- tg.restringe: las compras no se eliminan, se cancelan
@@ -216,7 +272,7 @@ BEGIN
     END IF;
 
     -- Modificar
-    -- tg.restringe: la unica modificacion permitida es cancelar la compra
+    -- tg.restringe: la única modificación permitida es cancelar la compra
     IF (NEW.id_compra, NEW.fecha_compra, NEW.observacion, NEW.id_proveedor)
        IS DISTINCT FROM (OLD.id_compra, OLD.fecha_compra, OLD.observacion, OLD.id_proveedor)
        OR (OLD.estado_compra = 'Cancelada' AND NEW.estado_compra <> 'Cancelada') THEN
@@ -224,9 +280,26 @@ BEGIN
         ERRCODE = 'A0009';
     END IF;
 
-    -- tg.automatiza: al cancelarla se retiran del stock las unidades que habia ingresado.
+    -- tg.automatiza: al cancelarla se retiran del stock las unidades que había ingresado.
     -- El FOR recorre uno a uno los productos de la compra
     IF NEW.estado_compra = 'Cancelada' AND OLD.estado_compra <> 'Cancelada' THEN
+        -- tg.restringe: si la compra ya tiene una factura pagada, no se puede cancelar.
+        SELECT f.estado_factura INTO v_estado_factura
+            FROM FACTURASCOMPRA fc JOIN FACTURAS f ON f.id_factura = fc.id_factura
+            WHERE fc.id_compra = NEW.id_compra;
+
+        IF v_estado_factura = 'Pagada' THEN
+            RAISE EXCEPTION USING MESSAGE = 'No se puede cancelar una compra cuya factura ya esta pagada.',
+            ERRCODE = 'A0029';
+        END IF;
+
+        -- tg.automatiza: si la factura apenas estaba 'Emitida', se anula junto con la compra,
+        -- así no queda una factura viva de algo que se canceló
+        IF v_estado_factura = 'Emitida' THEN
+            UPDATE FACTURAS SET estado_factura = 'Anulada'
+                WHERE id_factura = (SELECT id_factura FROM FACTURASCOMPRA WHERE id_compra = NEW.id_compra);
+        END IF;
+
         FOR v_detalle IN SELECT id_producto, cantidad FROM DETALLESDECOMPRAS WHERE id_compra = NEW.id_compra
         LOOP
             -- tg.restringe: no se puede cancelar si esas unidades ya fueron vendidas
@@ -253,7 +326,8 @@ CREATE OR REPLACE TRIGGER tg_compras
 
 
 -- DETALLESDECOMPRAS. Registrar compra (productos de la compra)
--- Que un producto aparezca una sola vez lo resuelve la PK compuesta; cantidad y precio > 0, los CHECK
+-- Que un producto aparezca una sola vez en la compra y que la cantidad y el precio sean mayores
+-- que cero ya lo cuidan las reglas de la tabla.
 CREATE OR REPLACE FUNCTION fn_detallesdecompras()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -279,8 +353,16 @@ BEGIN
         ERRCODE = 'A0013';
     END IF;
 
+    -- tg.restringe: una vez la compra tiene factura, ya no se le agregan productos.
+    -- El total de la factura se calcula una sola vez, al crearla; si después entraran más
+    -- productos, la factura quedaría cobrando menos de lo que realmente se compró.
+    IF EXISTS (SELECT 1 FROM FACTURASCOMPRA WHERE id_compra = NEW.id_compra) THEN
+        RAISE EXCEPTION USING MESSAGE = 'No se pueden agregar productos a una compra que ya tiene factura.',
+        ERRCODE = 'A0027';
+    END IF;
+
     -- tg.automatiza: el stock del producto aumenta con lo comprado
-    -- (si estaba 'Agotado', fn_productos lo pasa a 'Disponible')
+    -- (si estaba Agotado, pasa solo a Disponible)
     UPDATE PRODUCTOS
         SET stock = stock + NEW.cantidad
         WHERE id_producto = NEW.id_producto;
@@ -295,22 +377,30 @@ CREATE OR REPLACE TRIGGER tg_detallesdecompras
     EXECUTE FUNCTION fn_detallesdecompras();
 
 -- VENTAS. Registrar venta
--- Adicionar: la fecha y el estado 'Pendiente' los pone el DEFAULT, el cliente registrado lo exige
--- FK_VENTAS_CLIENTES y el metodo de pago y el medio de entrega los CHECK de TMetodoPago y TMedioEntrega
+-- Al adicionar, la fecha y el estado Pendiente los pone la base sola, el cliente tiene que existir y
+-- el método de pago y el medio de entrega deben ser de los permitidos.
 CREATE OR REPLACE FUNCTION fn_ventas()
 RETURNS TRIGGER AS $$
 DECLARE v_detalle RECORD;
+        v_estado_factura VARCHAR(20);   -- estado de la factura de la venta, si tiene
 BEGIN
     -- Adicionar
     IF TG_OP = 'INSERT' THEN
-        -- tg.automatiza: si no se indica la ubicacion de entrega, se usa la principal del cliente
+        -- tg.restringe: a un cliente que pidió borrar su información ya no se le vende,
+        -- porque no tenemos cómo contactarlo ni a dónde enviarle el pedido
+        IF EXISTS (SELECT 1 FROM CLIENTES WHERE id_cliente = NEW.id_cliente AND fecha_retiro IS NOT NULL) THEN
+            RAISE EXCEPTION USING MESSAGE = 'Este cliente ya pidio borrar su informacion; no se le pueden registrar ventas.',
+            ERRCODE = 'A0036';
+        END IF;
+
+        -- tg.automatiza: si no se indica la ubicación de entrega, se usa la principal del cliente
         IF NEW.id_ubicacion IS NULL THEN
             SELECT id_ubicacion INTO NEW.id_ubicacion
                 FROM UBICACIONES
                 WHERE id_cliente = NEW.id_cliente AND es_principal;
         END IF;
 
-        -- tg.restringe: la ubicacion de entrega debe ser una de las ubicaciones del cliente
+        -- tg.restringe: la ubicación de entrega debe ser una de las ubicaciones del cliente
         IF NOT EXISTS (SELECT 1 FROM UBICACIONES
                        WHERE id_ubicacion = NEW.id_ubicacion AND id_cliente = NEW.id_cliente) THEN
             RAISE EXCEPTION USING MESSAGE = 'La ubicacion de entrega debe ser una de las ubicaciones del cliente.',
@@ -347,6 +437,23 @@ BEGIN
     -- tg.automatiza: al cancelarla, las unidades vendidas vuelven al stock.
     -- El FOR recorre uno a uno los productos de la venta
     IF NEW.estado_venta = 'Cancelada' AND OLD.estado_venta <> 'Cancelada' THEN
+        -- tg.restringe: si el cliente ya pagó la factura, la venta no se puede cancelar así no más.
+        -- Si hay que devolver plata, eso se maneja aparte antes de cancelar.
+        SELECT f.estado_factura INTO v_estado_factura
+            FROM FACTURASVENTA fv JOIN FACTURAS f ON f.id_factura = fv.id_factura
+            WHERE fv.id_venta = NEW.id_venta;
+
+        IF v_estado_factura = 'Pagada' THEN
+            RAISE EXCEPTION USING MESSAGE = 'No se puede cancelar una venta cuya factura ya esta pagada.',
+            ERRCODE = 'A0028';
+        END IF;
+
+        -- tg.automatiza: si la factura apenas estaba 'Emitida', se anula junto con la venta
+        IF v_estado_factura = 'Emitida' THEN
+            UPDATE FACTURAS SET estado_factura = 'Anulada'
+                WHERE id_factura = (SELECT id_factura FROM FACTURASVENTA WHERE id_venta = NEW.id_venta);
+        END IF;
+
         FOR v_detalle IN SELECT id_producto, cantidad FROM DETALLESDEVENTAS WHERE id_venta = NEW.id_venta
         LOOP
             UPDATE PRODUCTOS
@@ -366,8 +473,8 @@ CREATE OR REPLACE TRIGGER tg_ventas
 
 
 -- DETALLESDEVENTAS. Registrar venta (productos de la venta)
--- Que un producto aparezca una sola vez lo resuelve la PK compuesta; cantidad y precio > 0, los CHECK;
--- que el descuento no supere el precio, CK_DETALLESVENTA_DESCUENTOVSPRECIO
+-- Que un producto aparezca una sola vez en la venta, que la cantidad y el precio sean mayores que cero
+-- y que el descuento no supere el valor de la línea ya lo cuidan las reglas de la tabla.
 CREATE OR REPLACE FUNCTION fn_detallesdeventas()
 RETURNS TRIGGER AS $$
 DECLARE v_estado_venta VARCHAR(20);
@@ -396,7 +503,13 @@ BEGIN
         ERRCODE = 'A0018';
     END IF;
 
-    -- tg.restringe: no se pueden vender mas unidades de las que hay en stock
+    -- tg.restringe: si la venta ya se facturó, no se le agregan más productos.
+    IF EXISTS (SELECT 1 FROM FACTURASVENTA WHERE id_venta = NEW.id_venta) THEN
+        RAISE EXCEPTION USING MESSAGE = 'No se pueden agregar productos a una venta que ya tiene factura.',
+        ERRCODE = 'A0026';
+    END IF;
+
+    -- tg.restringe: no se pueden vender más unidades de las que hay en stock
     SELECT stock INTO v_stock FROM PRODUCTOS WHERE id_producto = NEW.id_producto FOR UPDATE;
     IF v_stock < NEW.cantidad THEN
         RAISE EXCEPTION USING MESSAGE = 'No hay stock suficiente del producto para esta venta.',
@@ -404,7 +517,6 @@ BEGIN
     END IF;
 
     -- tg.automatiza: el stock del producto se descuenta con lo vendido
-    -- (si llega a cero, fn_productos lo pasa a 'Agotado')
     UPDATE PRODUCTOS
         SET stock = stock - NEW.cantidad
         WHERE id_producto = NEW.id_producto;
@@ -420,14 +532,14 @@ CREATE OR REPLACE TRIGGER tg_detallesdeventas
 
 
 -- FACTURAS. Registrar factura
--- Adicionar: la fecha de emision y el estado 'Emitida' los pone el DEFAULT; el total se calcula
--- al asociar la factura a su venta o compra (FACTURASVENTA y FACTURASCOMPRA)
+-- Al adicionar, la fecha de emisión y el estado Emitida los pone la base sola; el total se calcula
+-- cuando la factura se une a su venta o a su compra.
 CREATE OR REPLACE FUNCTION fn_facturas()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Eliminar
     -- tg.restringe: no se puede eliminar una factura pagada
-    -- (si se elimina, su FACTURASVENTA o FACTURASCOMPRA se borra en cascada)
+    -- (si se elimina, su unión con la venta o la compra se borra con ella)
     IF TG_OP = 'DELETE' THEN
         IF OLD.estado_factura = 'Pagada' THEN
             RAISE EXCEPTION USING MESSAGE = 'Una factura pagada no se puede eliminar.',
@@ -444,8 +556,14 @@ BEGIN
         ERRCODE = 'A0020';
     END IF;
 
+    -- tg.restringe: una factura anulada tampoco vuelve a la vida.
+    -- camino valido es: 'Emitida' pasa a 'Pagada' o a 'Anulada', y ahí se queda.
+    IF OLD.estado_factura = 'Anulada' THEN
+        RAISE EXCEPTION USING MESSAGE = 'Una factura anulada no se puede modificar.',
+        ERRCODE = 'A0030';
+    END IF;
+
     -- tg.restringe: solo se puede modificar el estado.
-    -- El total lo cambian los disparadores de FACTURASVENTA y FACTURASCOMPRA (pg_trigger_depth() > 1)
     IF (NEW.id_factura, NEW.fecha_emision, NEW.observaciones)
        IS DISTINCT FROM (OLD.id_factura, OLD.fecha_emision, OLD.observaciones)
        OR (NEW.total <> OLD.total AND pg_trigger_depth() = 1) THEN
@@ -464,13 +582,13 @@ CREATE OR REPLACE TRIGGER tg_facturas
 
 
 -- FACTURASVENTA. Registrar factura (factura de una venta)
--- Que una venta tenga maximo una factura lo resuelve UK_FACTURASVENTA_VENTA
+-- Que una venta tenga máximo una factura ya lo cuida la regla de venta única
 CREATE OR REPLACE FUNCTION fn_facturasventa()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Modificar y eliminar
     -- tg.restringe: la factura no cambia de venta ni se separa de ella; solo cambia su estado.
-    -- Si se elimina la factura, esta fila se borra en cascada (pg_trigger_depth() > 1) y eso si se permite
+    -- Si se elimina la factura completa, esta parte se borra con ella, y eso sí se permite
     IF TG_OP = 'UPDATE' OR (TG_OP = 'DELETE' AND pg_trigger_depth() = 1) THEN
         RAISE EXCEPTION USING MESSAGE = 'De la factura solo se puede modificar el estado.',
         ERRCODE = 'A0021';
@@ -481,14 +599,22 @@ BEGIN
     END IF;
 
     -- Adicionar
-    -- tg.restringe: solo se facturan ventas que no esten canceladas y que tengan productos
+    -- tg.restringe: una factura es de una venta o de una compra, nunca de las dos.
+    -- Con los productos ya pasaba igual (un producto es ropa, calzado o accesorio, uno solo), pero
+    -- con las facturas faltaba, y una misma factura podía quedar en una venta y en una compra a la vez.
+    IF EXISTS (SELECT 1 FROM FACTURASCOMPRA WHERE id_factura = NEW.id_factura) THEN
+        RAISE EXCEPTION USING MESSAGE = 'Esta factura ya es de una compra, no puede ser tambien de una venta.',
+        ERRCODE = 'A0031';
+    END IF;
+
+    -- tg.restringe: solo se facturan ventas que no estén canceladas y que tengan productos
     IF (SELECT estado_venta FROM VENTAS WHERE id_venta = NEW.id_venta) = 'Cancelada'
        OR NOT EXISTS (SELECT 1 FROM DETALLESDEVENTAS WHERE id_venta = NEW.id_venta) THEN
         RAISE EXCEPTION USING MESSAGE = 'Solo se pueden facturar ventas no canceladas y con productos.',
         ERRCODE = 'A0023';
     END IF;
 
-    -- tg.automatiza: el total es la suma de (precio * cantidad - descuento) de los productos de la venta
+    -- tg.automatiza: el total es la suma de cada producto de la venta: precio por cantidad, menos el descuento
     UPDATE FACTURAS
         SET total = (SELECT SUM(precio_venta * cantidad - COALESCE(descuento, 0))
                      FROM DETALLESDEVENTAS
@@ -506,13 +632,13 @@ CREATE OR REPLACE TRIGGER tg_facturasventa
 
 
 -- FACTURASCOMPRA. Registrar factura (factura de una compra)
--- Que una compra tenga maximo una factura lo resuelve UK_FACTURASCOMPRA_COMPRA
+-- Que una compra tenga máximo una factura ya lo cuida la regla de compra única
 CREATE OR REPLACE FUNCTION fn_facturascompra()
 RETURNS TRIGGER AS $$
 BEGIN
     -- Modificar y eliminar
     -- tg.restringe: la factura no cambia de compra ni se separa de ella; solo cambia su estado.
-    -- Si se elimina la factura, esta fila se borra en cascada (pg_trigger_depth() > 1) y eso si se permite
+    -- Si se elimina la factura completa, esta parte se borra con ella, y eso sí se permite
     IF TG_OP = 'UPDATE' OR (TG_OP = 'DELETE' AND pg_trigger_depth() = 1) THEN
         RAISE EXCEPTION USING MESSAGE = 'De la factura solo se puede modificar el estado.',
         ERRCODE = 'A0021';
@@ -523,7 +649,13 @@ BEGIN
     END IF;
 
     -- Adicionar
-    -- tg.restringe: solo se facturan compras que no esten canceladas y que tengan productos
+    -- tg.restringe: lo mismo pero al revés: si la factura ya es de una venta, no puede ser de una compra
+    IF EXISTS (SELECT 1 FROM FACTURASVENTA WHERE id_factura = NEW.id_factura) THEN
+        RAISE EXCEPTION USING MESSAGE = 'Esta factura ya es de una venta, no puede ser tambien de una compra.',
+        ERRCODE = 'A0032';
+    END IF;
+
+    -- tg.restringe: solo se facturan compras que no estén canceladas y que tengan productos
     IF (SELECT estado_compra FROM COMPRAS WHERE id_compra = NEW.id_compra) = 'Cancelada'
        OR NOT EXISTS (SELECT 1 FROM DETALLESDECOMPRAS WHERE id_compra = NEW.id_compra) THEN
         RAISE EXCEPTION USING MESSAGE = 'Solo se pueden facturar compras no canceladas y con productos.',

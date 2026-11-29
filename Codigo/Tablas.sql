@@ -5,9 +5,10 @@ CREATE TABLE CLIENTES(
     id_cliente      INTEGER         NOT NULL,
     nombre          VARCHAR(50)     NOT NULL,
     telefono        VARCHAR(15)     NOT NULL,
-    correo          VARCHAR(100)    NULL, -- UK
+    correo          VARCHAR(100)    NULL, -- no se puede repetir entre clientes
     fecha_registro  TIMESTAMP       NOT NULL  DEFAULT CURRENT_TIMESTAMP,
-    notas           VARCHAR(200)    NULL
+    notas           VARCHAR(200)    NULL,
+    fecha_retiro TIMESTAMP       NULL
 );
 
 -- Tablas. CRUD: Proveedores
@@ -15,13 +16,13 @@ CREATE TABLE PROVEEDORES(
     id_proveedor    INTEGER         NOT NULL,
     nombre          VARCHAR(100)    NOT NULL,
     telefono        VARCHAR(15)     NOT NULL,
-    correo          VARCHAR(100)    NULL, -- UK
+    correo          VARCHAR(100)    NULL, -- no se puede repetir entre proveedores
     fecha_registro  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_ubicacion    INTEGER         NULL        -- FK -> UBICACIONES (UK: maximo un proveedor por ubicacion)
+    id_ubicacion    INTEGER         NULL        -- su dirección, que es de UBICACIONES; cada dirección es de un solo proveedor
 );
 
 -- Tablas. CRUD: Ubicaciones
--- Un cliente puede tener varias ubicaciones; cada una dice de que cliente es
+-- Un cliente puede tener varias ubicaciones, cada una dice de que cliente es
 CREATE TABLE UBICACIONES(
     id_ubicacion    INTEGER         NOT NULL,
     calle           VARCHAR(50)     NOT NULL,
@@ -30,7 +31,7 @@ CREATE TABLE UBICACIONES(
     departamento    VARCHAR(50)     NOT NULL,
     codigo_postal   VARCHAR(10)     NULL,
     es_principal    BOOLEAN         NOT NULL    DEFAULT FALSE,
-    id_cliente      INTEGER         NULL        -- FK -> CLIENTES (NULL si es la ubicacion de un proveedor)
+    id_cliente      INTEGER         NULL        -- el cliente dueño de la dirección; queda vacío si la dirección es de un proveedor
 );
 
 -- Tablas. CRUD: Productos
@@ -47,7 +48,7 @@ CREATE TABLE PRODUCTOS(
 );
 
 CREATE TABLE ROPA(
-    id_producto     INTEGER         NOT NULL,   -- PK + FK -> PRODUCTOS
+    id_producto     INTEGER         NOT NULL,   -- es el mismo producto de PRODUCTOS
     talla           VARCHAR(5)      NOT NULL,
     genero          VARCHAR(10)     NOT NULL,
     categoria_ropa  VARCHAR(30)     NOT NULL,
@@ -55,7 +56,7 @@ CREATE TABLE ROPA(
 );
 
 CREATE TABLE CALZADO(
-    id_producto         INTEGER         NOT NULL,   -- PK + FK -> PRODUCTOS
+    id_producto         INTEGER         NOT NULL,   -- es el mismo producto de PRODUCTOS
     talla               INTEGER         NOT NULL,
     genero              VARCHAR(10)     NOT NULL,
     categoria_calzado   VARCHAR(30)     NOT NULL,
@@ -63,7 +64,7 @@ CREATE TABLE CALZADO(
 );
 
 CREATE TABLE ACCESORIOS(
-    id_producto     INTEGER         NOT NULL,   -- PK + FK -> PRODUCTOS
+    id_producto     INTEGER         NOT NULL,   -- es el mismo producto de PRODUCTOS
     categoria       VARCHAR(30)     NOT NULL,
     material        VARCHAR(50)     NULL,
     dimensiones     VARCHAR(50)     NULL
@@ -75,12 +76,12 @@ CREATE TABLE COMPRAS(
     fecha_compra    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     estado_compra   VARCHAR(20)     NOT NULL DEFAULT 'Recibida',
     observacion     VARCHAR(200)    NULL,
-    id_proveedor    INTEGER         NOT NULL    -- FK -> PROVEEDORES
+    id_proveedor    INTEGER         NOT NULL    -- el proveedor al que se le compró
 );
 
 CREATE TABLE DETALLESDECOMPRAS(
-    id_compra       INTEGER         NOT NULL,   -- PK + FK -> COMPRAS
-    id_producto     INTEGER         NOT NULL,   -- PK + FK -> PRODUCTOS
+    id_compra       INTEGER         NOT NULL,   -- PK
+    id_producto     INTEGER         NOT NULL,   -- PK
     cantidad        INTEGER         NOT NULL,
     precio_compra   NUMERIC(12,2)   NOT NULL
 );
@@ -93,13 +94,13 @@ CREATE TABLE VENTAS(
     estado_venta    VARCHAR(20)     NOT NULL DEFAULT 'Pendiente',
     medio_entrega   VARCHAR(30)     NOT NULL,
     observaciones   VARCHAR(200)    NULL,
-    id_cliente      INTEGER         NOT NULL,   -- FK -> CLIENTES
-    id_ubicacion    INTEGER         NOT NULL    -- FK -> UBICACIONES (direccion de entrega)
+    id_cliente      INTEGER         NOT NULL,   -- el cliente que compra
+    id_ubicacion    INTEGER         NOT NULL    -- la dirección de entrega, que es una de las del cliente
 );
 
 CREATE TABLE DETALLESDEVENTAS(
-    id_venta        INTEGER         NOT NULL,   -- PK + FK -> VENTAS
-    id_producto     INTEGER         NOT NULL,   -- PK + FK -> PRODUCTOS
+    id_venta        INTEGER         NOT NULL,   -- PK
+    id_producto     INTEGER         NOT NULL,   -- PK
     cantidad        INTEGER         NOT NULL,
     precio_venta    NUMERIC(12,2)   NOT NULL,
     descuento       NUMERIC(12,2)   NULL
@@ -115,13 +116,13 @@ CREATE TABLE FACTURAS(
 );
 
 CREATE TABLE FACTURASVENTA(
-    id_factura      INTEGER         NOT NULL,   -- PK + FK -> FACTURAS
-    id_venta        INTEGER         NOT NULL,   -- UK + FK -> VENTAS (una venta tiene maximo una factura)
+    id_factura      INTEGER         NOT NULL,   -- es la misma factura de FACTURAS
+    id_venta        INTEGER         NOT NULL,   -- la venta que se factura, una venta tiene máximo una factura
     numero_guia     VARCHAR(30)     NULL
 );
 
 CREATE TABLE FACTURASCOMPRA(
-    id_factura      INTEGER         NOT NULL,   -- PK + FK -> FACTURAS
-    id_compra       INTEGER         NOT NULL,   -- UK + FK -> COMPRAS (una compra tiene maximo una factura)
+    id_factura      INTEGER         NOT NULL,   -- es la misma factura de FACTURAS
+    id_compra       INTEGER         NOT NULL,   -- la compra que se factura, una compra tiene máximo una factura
     numero_remision VARCHAR(30)     NULL
 );

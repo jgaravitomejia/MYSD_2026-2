@@ -1,4 +1,4 @@
--- Unicas
+-- Únicas
 
 -- Clientes: dos clientes no pueden tener el mismo correo
 ALTER TABLE CLIENTES
@@ -8,14 +8,14 @@ ALTER TABLE CLIENTES
 ALTER TABLE PROVEEDORES
     ADD CONSTRAINT UK_PROVEEDORES_CORREO UNIQUE (correo);
 
--- Proveedores: una ubicacion es de maximo un proveedor 
+-- Proveedores: una ubicación es de máximo un proveedor 
 ALTER TABLE PROVEEDORES
     ADD CONSTRAINT UK_PROVEEDORES_UBICACION UNIQUE (id_ubicacion);
 
--- Facturas de venta: una venta tiene maximo una factura 
+-- Facturas de venta: una venta tiene máximo una factura 
 ALTER TABLE FACTURASVENTA
     ADD CONSTRAINT UK_FACTURASVENTA_VENTA UNIQUE (id_venta);
 
--- Facturas de compra: una compra tiene maximo una factura
+-- Facturas de compra: una compra tiene máximo una factura
 ALTER TABLE FACTURASCOMPRA
     ADD CONSTRAINT UK_FACTURASCOMPRA_COMPRA UNIQUE (id_compra);

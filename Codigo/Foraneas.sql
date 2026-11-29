@@ -1,4 +1,4 @@
--- Foraneas
+-- Foráneas
 
 -- Ubicaciones
 ALTER TABLE UBICACIONES

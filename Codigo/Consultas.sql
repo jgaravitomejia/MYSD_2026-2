@@ -1,5 +1,4 @@
 -- Consultas. Ciclo 1.
--- CO = consultas operativas (1. Ciclo 1)   CG = consultas gerenciales (0. General)
 
 
 
@@ -8,7 +7,7 @@
 
 -- CO1. Consultar detalle de un proveedor.
 -- COMO administrador, QUIERO consultar los datos de contacto de un proveedor, su ubicación
--- y cuántas compras le he hecho, PARA PODER contactarlo y evaluar qué tanto le compro.
+-- y cuántas compras le he hecho, PARA PODER contactarlo y evaluar qué tanto le compró.
 -- Filtro: id_proveedor = el que se indique; total_compras cuenta solo compras no canceladas
 SELECT pr.id_proveedor, pr.nombre, pr.telefono, pr.correo, pr.fecha_registro,
        u.ciudad,
@@ -100,9 +99,11 @@ ORDER BY nombre_producto;
 -- durante los últimos 6 meses, PARA PODER decidir en qué categorías invertir más y cuáles reducir.
 -- Filtro: ventas no canceladas de los últimos 6 meses
 -- Orden: por ganancia, de mayor a menor
--- costo_vendido = cantidad vendida x precio de compra promedio del producto
+-- El costo de lo vendido es la cantidad vendida por el precio promedio al que se compró el producto.
+-- Ese promedio tiene en cuenta cuántas unidades se compraron a cada precio, igual que la vista de
+-- costo promedio, para que una compra de 1 unidad no pese lo mismo que una de 50
 WITH costo_promedio AS (
-    SELECT dc.id_producto, AVG(dc.precio_compra) AS precio_compra_promedio
+    SELECT dc.id_producto, SUM(dc.cantidad * dc.precio_compra) / SUM(dc.cantidad) AS precio_compra_promedio
     FROM DETALLESDECOMPRAS dc
     JOIN COMPRAS co ON dc.id_compra = co.id_compra
     WHERE co.estado_compra <> 'Cancelada'
@@ -127,7 +128,7 @@ LEFT JOIN CALZADO c          ON dv.id_producto = c.id_producto
 LEFT JOIN ACCESORIOS a       ON dv.id_producto = a.id_producto
 WHERE v.estado_venta <> 'Cancelada'
   AND v.fecha_venta >= CURRENT_DATE - INTERVAL '6 months'
-GROUP BY 1, 2        -- tipo_producto, categoria
+GROUP BY 1, 2        -- agrupa por tipo de producto y categoría
 ORDER BY ganancia DESC;
 
 
@@ -186,7 +187,7 @@ LEFT JOIN CALZADO c      ON p.id_producto = c.id_producto
 LEFT JOIN ACCESORIOS a   ON p.id_producto = a.id_producto
 WHERE v.estado_venta <> 'Cancelada'
   AND v.fecha_venta >= CURRENT_DATE - INTERVAL '3 months'
-GROUP BY p.id_producto, p.nombre, p.marca, 3, 4        -- 3 = tipo_producto, 4 = categoria
+GROUP BY p.id_producto, p.nombre, p.marca, 3, 4        -- el 3 es el tipo de producto y el 4 la categoría
 ORDER BY unidades_vendidas DESC
 LIMIT 10;
 

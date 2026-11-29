@@ -1,6 +1,4 @@
 -- Atributos
--- Restricciones de un unico atributo que no corresponden a un tipo
--- los tipos TTelefono, TCorreo, TPrecio y TDescuento estan en Dominios
 
 -- Stock no puede ser negativo
 ALTER TABLE PRODUCTOS
