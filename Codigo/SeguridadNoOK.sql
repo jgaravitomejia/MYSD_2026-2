@@ -5,7 +5,7 @@
 SET ROLE vendedor;
 CALL registrar_compra.adicionar(97399, 1, NULL); --error esperado: permiso denegado para el esquema registrar_compra
 INSERT INTO COMPRAS (id_compra, id_proveedor) VALUES (97399, 1); --error esperado: permiso denegado para la tabla compras
--- Antes el vendedor sí podía hacer esto y cambiar precio y stock a su antojo
+-- Antes el vendedor sí podía hacer esto y cambiar precio y stock como quisiera
 UPDATE PRODUCTOS SET stock = 999, precio_referencia = 1 WHERE id_producto = 12; --error esperado: permiso denegado para la tabla productos
 -- Tampoco puede saltarse el componente y meter la venta directo en la tabla
 INSERT INTO VENTAS (id_venta, metodo_pago, medio_entrega, id_cliente, id_ubicacion)

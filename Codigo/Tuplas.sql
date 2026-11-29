@@ -23,7 +23,7 @@ ALTER TABLE CALZADO
 -- Si el cliente pidió borrar su información, fecha_retiro tiene valor, su correo y sus notas
 -- ya no pueden tener nada. Es la garantía de que de verdad borró lo personal.
 ALTER TABLE CLIENTES
-    ADD CONSTRAINT CK_CLIENTES_retiro
+    ADD CONSTRAINT CK_CLIENTES_RETIRO
     CHECK (fecha_retiro IS NULL OR (correo IS NULL AND notas IS NULL));
 
 -- Solo las ubicaciones de un cliente pueden ser su ubicación principal

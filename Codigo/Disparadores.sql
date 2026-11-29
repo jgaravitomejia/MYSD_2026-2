@@ -196,10 +196,10 @@ BEGIN
         ERRCODE = 'A0007';
     END IF;
 
-    -- tg.restringe: el estado se puede cambiar a mano
+    -- tg.restringe: una persona puede cambiar el estado, pero nunca a Agotado, porque ese lo pone la base sola cuando el stock llega a cero.
     IF NEW.estado IS DISTINCT FROM OLD.estado AND pg_trigger_depth() = 1 THEN
         IF NEW.estado = 'Agotado' OR NEW.stock = 0 THEN
-            RAISE EXCEPTION USING MESSAGE = 'El estado Agotado lo pone la base sola; a mano solo se elige Disponible, Reservado o Descontinuado y con unidades en stock.',
+            RAISE EXCEPTION USING MESSAGE = 'El estado Agotado lo pone la base sola, una persona solo puede elegir Disponible, Reservado o Descontinuado y con unidades en stock.',
             ERRCODE = 'A0025';
         END IF;
     END IF;
@@ -437,7 +437,7 @@ BEGIN
     -- tg.automatiza: al cancelarla, las unidades vendidas vuelven al stock.
     -- El FOR recorre uno a uno los productos de la venta
     IF NEW.estado_venta = 'Cancelada' AND OLD.estado_venta <> 'Cancelada' THEN
-        -- tg.restringe: si el cliente ya pagó la factura, la venta no se puede cancelar así no más.
+        -- tg.restringe: si el cliente ya pagó la factura, la venta no se puede cancelar.
         -- Si hay que devolver plata, eso se maneja aparte antes de cancelar.
         SELECT f.estado_factura INTO v_estado_factura
             FROM FACTURASVENTA fv JOIN FACTURAS f ON f.id_factura = fv.id_factura

@@ -56,15 +56,15 @@ ORDER BY tabla;
 \i Tuplas.sql              -- 0
 \i Acciones.sql            -- 0
 \i PoblarOK.sql            -- 0
-\i PoblarNoOK.sql          -- 52 (44 del proyecto )
+\i PoblarNoOK.sql          -- 44
 \i TuplasOk.sql            -- 0
-\i TuplasNoOK.sql          -- 9
+\i TuplasNoOK.sql          -- 10
 \i AccionesOk.sql          -- 3 (las pruebas de RESTRICT)
 pra saber que se limpio 
 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';
 \i Disparadores.sql        -- 0
 \i DisparadoresOk.sql      -- 0
-\i DisparadoresNoOk.sql    -- 45 (37 + 8)
+\i DisparadoresNoOk.sql    -- 48
 \i Indices.sql             -- 0
 \i Vistas.sql              -- 0
 \i IndicesVistasOK.sql     -- 0
@@ -77,9 +77,8 @@ SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';
 \i Actores.sql             -- 0
 \i Seguridad.sql           -- 0
 \i SeguridadOK.sql         -- 0
-\i SeguridadNoOK.sql       -- 10 (6 + 4, todos "permission denied")
+\i SeguridadNoOK.sql       -- 9
 
 \i HistoriaCamilo_LR.sql   -- 6
 \i HistoriaAndrea_JG.sql   -- 1
-\i HistoriaReclamo.sql     -- 5
-/*
+*/

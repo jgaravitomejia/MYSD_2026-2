@@ -10,6 +10,6 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mantener_proveedor, mantener_producto, reg
     FROM administrador, vendedor, encargado_inventario;
 
 
-DROP ROLE administrador;
-DROP ROLE vendedor;
-DROP ROLE encargado_inventario;
+DROP ROLE IF EXISTS administrador;
+DROP ROLE IF EXISTS vendedor;
+DROP ROLE IF EXISTS encargado_inventario;

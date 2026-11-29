@@ -46,7 +46,7 @@ BEGIN
     END IF;
 
     -- Si ya compró, se deja anónimo. Empezamos por el cliente porque, una vez queda marcado con
-    -- la fecha de supresión, la base ya sabe que puede borrar sus calles aunque las haya usado.
+    -- la fecha de retiro, la base ya sabe que puede borrar sus calles aunque las haya usado.
     UPDATE CLIENTES
         SET nombre = 'Cliente anonimo', telefono = '0000000', correo = NULL, notas = NULL,
             fecha_retiro = CURRENT_TIMESTAMP
@@ -180,8 +180,8 @@ BEGIN
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 
--- Cambia el estado de un producto a mano. Sirve para marcarlo como Reservado o Descontinuado, o
--- para devolverlo a Disponible
+-- Cambia el estado de un producto. Sirve para marcarlo como Reservado o Descontinuado, o para devolverlo a Disponible. 
+--Agotado no se puede elegir: la base lo pone sola cuando el producto se queda sin unidades, y rechaza a quien intente ponerlo.
 CREATE OR REPLACE PROCEDURE mantener_producto.cambiar_estado(p_id INTEGER, p_estado VARCHAR) AS $$
 BEGIN
     UPDATE PRODUCTOS SET estado = p_estado WHERE id_producto = p_id;

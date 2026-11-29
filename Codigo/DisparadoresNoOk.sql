@@ -58,7 +58,7 @@ BEGIN;
 UPDATE PRODUCTOS SET nombre = 'Nombre Cambiado' WHERE id_producto = 1; --error esperado: A0007
 ROLLBACK;
 
--- El estado sí se puede cambiar a mano, pero 'Agotado' no: ese lo pone la base sola
+--Una persona sí puede cambiar el estado, pero a 'Agotado' no: ese lo pone la base sola
 -- cuando el stock llega a cero. Aquí el producto tiene unidades y lo intentamos marcar Agotado.
 BEGIN;
 UPDATE PRODUCTOS SET estado = 'Agotado'
@@ -366,7 +366,7 @@ INSERT INTO PROVEEDORES (id_proveedor, nombre, telefono, id_ubicacion)
 ROLLBACK;
 
 
--- PRUEBAS DE LA retiro DE DATOS
+-- PRUEBAS DEL RETIRO DE DATOS DE UN CLIENTE
 -- Para no repetir, en cada prueba usamos el primer cliente que tiene ventas pero ninguna pendiente.
 
 -- Prueba 32: Mantener cliente, modificar
@@ -375,14 +375,15 @@ BEGIN;
 SELECT MIN(c.id_cliente) AS id_retirado FROM CLIENTES c
     WHERE EXISTS (SELECT 1 FROM VENTAS v WHERE v.id_cliente = c.id_cliente)
       AND NOT EXISTS (SELECT 1 FROM VENTAS v WHERE v.id_cliente = c.id_cliente AND v.estado_venta = 'Pendiente') \gset
-CALL mantener_cliente.suprimir_datos(:id_retirado);
+CALL mantener_cliente.retirar_datos(:id_retirado);
 UPDATE CLIENTES SET nombre = 'Otra vez yo' WHERE id_cliente = :id_retirado; --error esperado: A0034
 ROLLBACK;
 
 -- Prueba 33: Mantener ubicación, adicionar
 -- A un cliente que pidió borrar sus datos no se le registran direcciones nuevas.
 BEGIN;
-CALL mantener_cliente.suprimir_datos(:id_retirado);
+UPDATE CLIENTES SET nombre = 'Cliente anonimo', telefono = '0000000', correo = NULL, notas = NULL,
+                    fecha_retiro = CURRENT_TIMESTAMP WHERE id_cliente = :id_retirado;
 INSERT INTO UBICACIONES (id_ubicacion, calle, ciudad, departamento, id_cliente)
     VALUES (96201, 'Calle 1 #1-01', 'Bogota', 'Cundinamarca', :id_retirado); --error esperado: A0035
 ROLLBACK;
@@ -390,7 +391,7 @@ ROLLBACK;
 -- Prueba 34: Registrar venta, adicionar
 -- Ni ventas nuevas: ya no tenemos cómo contactarlo.
 BEGIN;
-CALL mantener_cliente.suprimir_datos(:id_retirado);
+CALL mantener_cliente.retirar_datos(:id_retirado);
 INSERT INTO VENTAS (id_venta, metodo_pago, medio_entrega, id_cliente, id_ubicacion)
     VALUES (96201, 'Efectivo', 'Domicilio', :id_retirado, NULL); --error esperado: A0036
 ROLLBACK;

@@ -57,6 +57,6 @@ INSERT INTO DETALLESDEVENTAS (id_venta, id_producto, cantidad, precio_venta, des
 
 
 -- CK_CLIENTES_retiro
--- Un cliente marcado como retirado que todavía conserva su correo: la supresión quedaría a medias
+-- Un cliente marcado como retirado que todavía conserva su correo: el retiro quedaría a medias
 INSERT INTO CLIENTES (id_cliente, nombre, telefono, correo, fecha_registro, notas, fecha_retiro)
     VALUES (91102, 'Cliente anonimo', '0000000', 'todavia@tengo.correo', '2026-01-10 10:00:00', NULL, '2026-06-01 10:00:00');
