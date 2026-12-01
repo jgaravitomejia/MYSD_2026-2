@@ -62,6 +62,12 @@ BEGIN
     UPDATE UBICACIONES
         SET calle = 'Direccion eliminada', barrio = NULL, codigo_postal = NULL
         WHERE id_cliente = p_id;
+    
+    -- Las observaciones de sus ventas y facturas son texto libre y pueden nombrarlo o ubicarlo
+    UPDATE VENTAS SET observaciones = NULL WHERE id_cliente = p_id;
+    UPDATE FACTURAS SET observaciones = NULL
+        WHERE id_factura IN (SELECT fv.id_factura FROM FACTURASVENTA fv
+                             JOIN VENTAS v ON v.id_venta = fv.id_venta WHERE v.id_cliente = p_id);
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 

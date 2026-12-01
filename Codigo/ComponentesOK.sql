@@ -56,7 +56,7 @@ END $$;
 -- Prueba 6: Registrar venta. Se entrega en la ubicación principal, descuenta el stock y se completa
 DO $$
 BEGIN
-    CALL registrar_venta.adicionar(97101, 97101, 'Transferencia', 'Domicilio', NULL, NULL);
+    CALL registrar_venta.adicionar(97101, 97101, 'Transferencia', 'Domicilio', 'Entregar a Juan Perez en la casa azul', NULL);
     CALL registrar_venta.adicionar_producto(97101, 97101, 4, 80000, 5000);
     CALL registrar_venta.completar(97101);
     ASSERT (SELECT id_ubicacion FROM VENTAS WHERE id_venta = 97101) = 97102, 'No se uso la ubicacion principal';
@@ -69,7 +69,7 @@ END $$;
 -- Prueba 7: Registrar factura. El total se calcula con los productos de la venta: 4 por 80000, menos 5000 de descuento, da 315000
 DO $$
 BEGIN
-    CALL registrar_factura.adicionar_de_venta(97101, 97101, 'GUIA-97101', NULL);
+    CALL registrar_factura.adicionar_de_venta(97101, 97101, 'GUIA-97101', 'Factura a nombre de Juan Perez');
     ASSERT (SELECT total FROM FACTURAS WHERE id_factura = 97101) = 315000, 'El total no es 315000';
     RAISE NOTICE 'Prueba 7 OK: la factura 97101 quedo Emitida con total %', (SELECT total FROM FACTURAS WHERE id_factura = 97101);
 END $$;
@@ -125,5 +125,7 @@ BEGIN
     ASSERT (SELECT correo IS NULL AND notas IS NULL FROM CLIENTES WHERE id_cliente = 97101), 'Quedo el correo o las notas';
     ASSERT NOT EXISTS (SELECT 1 FROM UBICACIONES WHERE id_cliente = 97101 AND calle <> 'Direccion eliminada'), 'Quedo alguna calle';
     ASSERT (SELECT COUNT(*) FROM VENTAS WHERE id_cliente = 97101) = 2, 'Se perdieron sus ventas';
-    RAISE NOTICE 'Prueba 11 OK: el cliente 97101 quedo anonimo y conserva sus 2 ventas';
+    ASSERT NOT EXISTS (SELECT 1 FROM VENTAS WHERE id_cliente = 97101 AND observaciones IS NOT NULL), 'Quedaron observaciones en sus ventas';
+    ASSERT (SELECT observaciones IS NULL FROM FACTURAS WHERE id_factura = 97101), 'Quedaron observaciones en su factura';
+    RAISE NOTICE 'Prueba 11 OK: el cliente 97101 quedo anonimo, sin observaciones, y conserva sus 2 ventas';
 END $$;

@@ -722,8 +722,11 @@ CREATE OR REPLACE TRIGGER tg_ventas_04_no_eliminar
 CREATE OR REPLACE FUNCTION fn_ventas_05_solo_estado()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF (NEW.id_venta, NEW.fecha_venta, NEW.metodo_pago, NEW.medio_entrega, NEW.observaciones, NEW.id_cliente, NEW.id_ubicacion)
-       IS DISTINCT FROM (OLD.id_venta, OLD.fecha_venta, OLD.metodo_pago, OLD.medio_entrega, OLD.observaciones, OLD.id_cliente, OLD.id_ubicacion) THEN
+    IF (NEW.id_venta, NEW.fecha_venta, NEW.metodo_pago, NEW.medio_entrega, NEW.id_cliente, NEW.id_ubicacion)
+       IS DISTINCT FROM (OLD.id_venta, OLD.fecha_venta, OLD.metodo_pago, OLD.medio_entrega, OLD.id_cliente, OLD.id_ubicacion)
+       OR (NEW.observaciones IS DISTINCT FROM OLD.observaciones
+           AND NOT (NEW.observaciones IS NULL
+                    AND EXISTS (SELECT 1 FROM CLIENTES WHERE id_cliente = OLD.id_cliente AND fecha_retiro IS NOT NULL))) THEN
         RAISE EXCEPTION USING MESSAGE = 'De la venta solo se puede modificar el estado.',
         ERRCODE = 'A0015';
     END IF;
@@ -940,6 +943,20 @@ CREATE OR REPLACE TRIGGER tg_detallesdeventas_06_descuenta_stock
     EXECUTE FUNCTION fn_detallesdeventas_06_descuenta_stock();
 
 
+-- Auxiliar de las reglas de facturas: es verdadero cuando lo unico que cambia es que se borran las
+-- observaciones de una factura que pertenece a un cliente que ya pidio borrar su informacion
+CREATE OR REPLACE FUNCTION fn_factura_borra_observaciones_de_retirado(o FACTURAS, n FACTURAS)
+RETURNS BOOLEAN AS $$
+    SELECT n.observaciones IS NULL
+       AND (n.id_factura, n.fecha_emision, n.estado_factura, n.total)
+           IS NOT DISTINCT FROM (o.id_factura, o.fecha_emision, o.estado_factura, o.total)
+       AND EXISTS (SELECT 1 FROM FACTURASVENTA fv
+                       JOIN VENTAS v ON v.id_venta = fv.id_venta
+                       JOIN CLIENTES c ON c.id_cliente = v.id_cliente
+                   WHERE fv.id_factura = o.id_factura AND c.fecha_retiro IS NOT NULL);
+$$ LANGUAGE sql;
+
+
 
 -- FACTURAS
 -- Al adicionar, la fecha de emisión y el estado Emitida los pone la base sola. El total se calcula
@@ -971,7 +988,7 @@ CREATE OR REPLACE TRIGGER tg_facturas_01_pagada_no_se_elimina
 CREATE OR REPLACE FUNCTION fn_facturas_02_pagada_no_se_modifica()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF OLD.estado_factura = 'Pagada' THEN
+        IF OLD.estado_factura = 'Pagada' AND NOT fn_factura_borra_observaciones_de_retirado(OLD, NEW) THEN
         RAISE EXCEPTION USING MESSAGE = 'Una factura pagada no se puede modificar.',
         ERRCODE = 'A0020';
     END IF;
@@ -991,7 +1008,7 @@ CREATE OR REPLACE TRIGGER tg_facturas_02_pagada_no_se_modifica
 CREATE OR REPLACE FUNCTION fn_facturas_03_anulada_no_se_modifica()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF OLD.estado_factura = 'Anulada' THEN
+        IF OLD.estado_factura = 'Anulada' AND NOT fn_factura_borra_observaciones_de_retirado(OLD, NEW) THEN
         RAISE EXCEPTION USING MESSAGE = 'Una factura anulada no se puede modificar.',
         ERRCODE = 'A0030';
     END IF;
@@ -1010,8 +1027,9 @@ CREATE OR REPLACE TRIGGER tg_facturas_03_anulada_no_se_modifica
 CREATE OR REPLACE FUNCTION fn_facturas_04_solo_estado()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF (NEW.id_factura, NEW.fecha_emision, NEW.observaciones)
-       IS DISTINCT FROM (OLD.id_factura, OLD.fecha_emision, OLD.observaciones)
+    IF ((NEW.id_factura, NEW.fecha_emision, NEW.observaciones)
+        IS DISTINCT FROM (OLD.id_factura, OLD.fecha_emision, OLD.observaciones)
+        AND NOT fn_factura_borra_observaciones_de_retirado(OLD, NEW))
        OR (NEW.total <> OLD.total AND pg_trigger_depth() = 1) THEN
         RAISE EXCEPTION USING MESSAGE = 'De la factura solo se puede modificar el estado.',
         ERRCODE = 'A0021';

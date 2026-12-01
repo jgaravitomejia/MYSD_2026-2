@@ -104,6 +104,7 @@ DROP FUNCTION IF EXISTS fn_detallesdeventas_03_venta_pendiente();
 DROP FUNCTION IF EXISTS fn_detallesdeventas_04_venta_sin_factura();
 DROP FUNCTION IF EXISTS fn_detallesdeventas_05_stock_suficiente();
 DROP FUNCTION IF EXISTS fn_detallesdeventas_06_descuenta_stock();
+DROP FUNCTION IF EXISTS fn_factura_borra_observaciones_de_retirado(FACTURAS, FACTURAS);
 DROP FUNCTION IF EXISTS fn_facturas_01_pagada_no_se_elimina();
 DROP FUNCTION IF EXISTS fn_facturas_02_pagada_no_se_modifica();
 DROP FUNCTION IF EXISTS fn_facturas_03_anulada_no_se_modifica();
