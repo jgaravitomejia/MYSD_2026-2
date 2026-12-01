@@ -60,8 +60,8 @@ ORDER BY tabla;
 \i TuplasOk.sql            -- 0
 \i TuplasNoOK.sql          -- 10
 \i AccionesOk.sql          -- 3 (las pruebas de RESTRICT)
-pra saber que se limpio 
-SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';
+-- para saber que se limpio 
+-- SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';
 \i Disparadores.sql        -- 0
 \i DisparadoresOk.sql      -- 0
 \i DisparadoresNoOk.sql    -- 48
