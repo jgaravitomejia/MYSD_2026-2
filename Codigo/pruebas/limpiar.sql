@@ -77,7 +77,7 @@ ORDER BY tabla;
 \i Actores.sql             -- 0
 \i Seguridad.sql           -- 0
 \i SeguridadOK.sql         -- 0
-\i SeguridadNoOK.sql       -- 9
+\i SeguridadNoOK.sql       -- 10 (todos "permission denied")
 
 \i HistoriaCamilo_LR.sql   -- 6
 \i HistoriaAndrea_JG.sql   -- 1

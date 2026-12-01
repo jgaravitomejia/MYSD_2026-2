@@ -6,10 +6,14 @@ REVOKE EXECUTE ON ALL PROCEDURES IN SCHEMA mantener_cliente, mantener_ubicacion,
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA mantener_proveedor, mantener_producto, registrar_compra, registrar_venta FROM PUBLIC;
 
 
--- Administrador: Mantener proveedor y Registrar factura
+-- Administrador: Mantener proveedor y Registrar factura, y retirar los datos de un cliente que lo pide
 GRANT USAGE ON SCHEMA mantener_proveedor, registrar_factura TO administrador;
 GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA mantener_proveedor, registrar_factura TO administrador;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mantener_proveedor TO administrador;
+-- Retirar los datos de un cliente no se puede deshacer, por eso solo lo hace el administrador.
+-- Del esquema de clientes solo puede usar ese procedimiento, no los demás.
+GRANT USAGE ON SCHEMA mantener_cliente TO administrador;
+GRANT EXECUTE ON PROCEDURE mantener_cliente.suprimir_datos(INTEGER) TO administrador;
 -- Solo lectura sobre las tablas: todo lo que escribe lo hace a través de sus componentes
 GRANT SELECT ON PROVEEDORES, UBICACIONES, FACTURAS, FACTURASVENTA, FACTURASCOMPRA TO administrador;
 GRANT SELECT ON CLIENTES, COMPRAS, DETALLESDECOMPRAS, VENTAS, DETALLESDEVENTAS TO administrador;
@@ -19,6 +23,8 @@ GRANT SELECT ON VW_LINEAS_VENTA, VW_PRODUCTOS_TIPO, VW_COSTO_PROMEDIO, VW_CLIENT
 -- Vendedor: Mantener cliente, Mantener ubicación y Registrar venta, y consultar los productos disponibles
 GRANT USAGE ON SCHEMA mantener_cliente, mantener_ubicacion, registrar_venta, mantener_producto TO vendedor;
 GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA mantener_cliente, mantener_ubicacion, registrar_venta TO vendedor;
+-- El vendedor atiende al cliente pero no le borra los datos: eso lo pide al administrador
+REVOKE EXECUTE ON PROCEDURE mantener_cliente.suprimir_datos(INTEGER) FROM vendedor;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA registrar_venta TO vendedor;
 GRANT EXECUTE ON FUNCTION mantener_producto.consultar_disponibles() TO vendedor;
 
