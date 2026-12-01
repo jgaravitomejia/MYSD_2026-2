@@ -102,6 +102,8 @@ ORDER BY nombre_producto;
 -- El costo de lo vendido es la cantidad vendida por el precio promedio al que se compró el producto.
 -- Ese promedio tiene en cuenta cuántas unidades se compraron a cada precio, igual que la vista de
 -- costo promedio, para que una compra de 1 unidad no pese lo mismo que una de 50
+-- Decisión: en las categorías con más ganancia se compra más; en las de ganancia baja o negativa se
+-- reduce la reposición o se sube el precio de venta.
 WITH costo_promedio AS (
     SELECT dc.id_producto, SUM(dc.cantidad * dc.precio_compra) / SUM(dc.cantidad) AS precio_compra_promedio
     FROM DETALLESDECOMPRAS dc
@@ -138,6 +140,8 @@ ORDER BY ganancia DESC;
 -- negocio y regular el ritmo de reinversión.
 -- Filtro: compras y ventas no canceladas de los últimos 12 meses, agrupadas por mes
 -- Orden: por año y mes, de más antiguo a más reciente
+-- Decisión: un mes con más inversión que ingresos pide frenar las compras del mes siguiente;
+-- varios meses con ingresos muy por encima de la inversión indican que se puede reinvertir más.
 WITH movimientos AS (
     SELECT DATE_TRUNC('month', co.fecha_compra) AS mes,
            dc.cantidad * dc.precio_compra AS inversion,
@@ -170,6 +174,8 @@ ORDER BY anio, mes;
 -- últimos 3 meses, por cantidad e ingreso generado, PARA PODER saber qué productos reponer con prioridad.
 -- Filtro: ventas no canceladas de los últimos 3 meses; mostrar solo el top 10
 -- Orden: por unidades_vendidas, de mayor a menor
+-- Decisión: se reponen primero los productos del top que tengan poco stock, para no quedarse sin ellos.
+-- Los productos que se venden mucho pero dejan poco ingreso se revisan para ajustar su precio.
 SELECT p.nombre AS nombre_producto, p.marca,
        CASE
            WHEN r.id_producto IS NOT NULL THEN 'Ropa'
@@ -198,6 +204,8 @@ LIMIT 10;
 -- prefieren mis clientes y planear mi disponibilidad de dinero.
 -- Filtro: ventas no canceladas del mes calendario anterior
 -- Orden: por total_ingresos, de mayor a menor
+-- Decisión: si domina la contraentrega, el dinero llega tarde y hay que planear la caja con más cuidado;
+-- si domina la transferencia o el efectivo, hay más liquidez para reponer inventario.
 SELECT v.metodo_pago,
        COUNT(DISTINCT v.id_venta) AS numero_ventas,
        SUM(dv.cantidad * dv.precio_venta - COALESCE(dv.descuento, 0)) AS total_ingresos
@@ -215,6 +223,9 @@ ORDER BY total_ingresos DESC;
 -- Filtro: ventas no canceladas de los últimos 12 meses; mostrar solo el top 5
 -- Orden: por monto_total, de mayor a menor
 -- ciudad = la de la ubicación principal del cliente
+-- Decisión: se les ofrece atención prioritaria o un descuento de fidelización. Si un cliente del ranking
+-- lleva meses sin comprar, se le contacta primero. Un cliente retirado aparece como 'Cliente anonimo':
+-- sus compras siguen contando en el ranking, pero ya no se le puede contactar.
 SELECT c.nombre AS nombre_cliente,
        u.ciudad,
        COUNT(DISTINCT v.id_venta) AS numero_compras,
