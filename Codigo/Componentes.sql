@@ -85,7 +85,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'La ubicacion no existe.'; END IF;
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- Al marcar una como principal, tg_ubicaciones desmarca la anterior
+-- Al marcar una como principal, tg_ubicaciones_06_nueva_principal desmarca la anterior
 CREATE OR REPLACE PROCEDURE mantener_ubicacion.marcar_principal(p_id INTEGER) AS $$
 BEGIN
     UPDATE UBICACIONES SET es_principal = TRUE WHERE id_ubicacion = p_id;
@@ -148,7 +148,7 @@ END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 -- MANTENER_PRODUCTO
 CREATE SCHEMA IF NOT EXISTS mantener_producto;
 
--- El producto se registra con su tipo; el estado lo asigna tg_productos
+-- El producto se registra con su tipo; el estado lo asigna tg_productos_01_estado_inicial
 CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_ropa(p_id INTEGER, p_nombre VARCHAR, p_descripcion VARCHAR, p_precio NUMERIC,
     p_marca VARCHAR, p_stock INTEGER, p_imagen_url VARCHAR, p_talla VARCHAR, p_genero VARCHAR, p_categoria VARCHAR, p_material VARCHAR) AS $$
 BEGIN
@@ -212,13 +212,13 @@ BEGIN
     INSERT INTO COMPRAS (id_compra, observacion, id_proveedor) VALUES (p_id, p_observacion, p_id_proveedor);
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- tg_detallesdecompras aumenta el stock
+-- tg_detallesdecompras_05_aumenta_stock aumenta el stock
 CREATE OR REPLACE PROCEDURE registrar_compra.adicionar_producto(p_id INTEGER, p_id_producto INTEGER, p_cantidad INTEGER, p_precio NUMERIC) AS $$
 BEGIN
     INSERT INTO DETALLESDECOMPRAS (id_compra, id_producto, cantidad, precio_compra) VALUES (p_id, p_id_producto, p_cantidad, p_precio);
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- tg_compras retira del stock las unidades que había ingresado
+-- tg_compras_06_retira_stock retira del stock las unidades que había ingresado
 CREATE OR REPLACE PROCEDURE registrar_compra.cancelar(p_id INTEGER) AS $$
 BEGIN
     UPDATE COMPRAS SET estado_compra = 'Cancelada' WHERE id_compra = p_id;
@@ -244,7 +244,7 @@ END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 -- REGISTRAR_VENTA
 CREATE SCHEMA IF NOT EXISTS registrar_venta;
 
--- Si p_id_ubicacion es NULL, tg_ventas usa la ubicación principal del cliente
+-- Si p_id_ubicacion es NULL, tg_ventas_02_ubicacion_principal usa la ubicación principal del cliente
 CREATE OR REPLACE PROCEDURE registrar_venta.adicionar(p_id INTEGER, p_id_cliente INTEGER, p_metodo_pago VARCHAR, p_medio_entrega VARCHAR,
     p_observaciones VARCHAR, p_id_ubicacion INTEGER) AS $$
 BEGIN
@@ -252,7 +252,7 @@ BEGIN
         VALUES (p_id, p_metodo_pago, p_medio_entrega, p_observaciones, p_id_cliente, p_id_ubicacion);
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- tg_detallesdeventas valida el stock y lo descuenta
+-- tg_detallesdeventas_05_stock_suficiente valida el stock y tg_detallesdeventas_06_descuenta_stock lo descuenta
 CREATE OR REPLACE PROCEDURE registrar_venta.adicionar_producto(p_id INTEGER, p_id_producto INTEGER, p_cantidad INTEGER,
     p_precio NUMERIC, p_descuento NUMERIC) AS $$
 BEGIN
@@ -293,7 +293,7 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'La venta no existe.'; END IF;
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- tg_ventas devuelve al stock las unidades vendidas
+-- tg_ventas_09_devuelve_stock devuelve al stock las unidades vendidas
 CREATE OR REPLACE PROCEDURE registrar_venta.cancelar(p_id INTEGER) AS $$
 BEGIN
     UPDATE VENTAS SET estado_venta = 'Cancelada' WHERE id_venta = p_id;

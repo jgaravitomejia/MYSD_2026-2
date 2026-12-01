@@ -34,7 +34,7 @@ BEGIN
     IF NEW.id_cliente IS NOT NULL THEN
         IF NOT EXISTS (SELECT 1 FROM UBICACIONES WHERE id_cliente = NEW.id_cliente) THEN
             NEW.es_principal := TRUE;
-        ELSE IF NEW.es_principal THEN
+        ELSIF NEW.es_principal THEN
             UPDATE UBICACIONES
                 SET es_principal = FALSE
                 WHERE id_cliente = NEW.id_cliente AND es_principal;
@@ -210,7 +210,7 @@ BEGIN
             RAISE EXCEPTION USING MESSAGE = 'Del cliente solo se pueden modificar el nombre y el telefono.',
             ERRCODE = 'A0005';
         END IF;
-    ELSE IF (NEW.id_cliente, NEW.correo, NEW.fecha_registro, NEW.notas)
+    ELSIF (NEW.id_cliente, NEW.correo, NEW.fecha_registro, NEW.notas)
           IS DISTINCT FROM (OLD.id_cliente, OLD.correo, OLD.fecha_registro, OLD.notas) THEN
         RAISE EXCEPTION USING MESSAGE = 'Del cliente solo se pueden modificar el nombre y el telefono.',
         ERRCODE = 'A0005';

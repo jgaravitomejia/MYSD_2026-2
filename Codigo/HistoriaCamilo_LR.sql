@@ -78,7 +78,7 @@ WHERE v.id_cliente = 97801 ORDER BY v.id_venta;
 SELECT id_producto, nombre, stock FROM PRODUCTOS WHERE id_producto IN (97801, 97802) ORDER BY id_producto;
 
 -- Paso 10. Camilo se entusiasma y quiere 10 bolsos más para regalar en su oficina, pero solo quedan 6
--- debe fallar: no hay stock suficiente (tg_detallesdeventas)
+-- debe fallar: no hay stock suficiente (tg_detallesdeventas_05_stock_suficiente)
 CALL registrar_venta.adicionar_producto(97801, 97801, 10, 189000, NULL);
 
 -- Paso 11. Para convencerlo, el Vendedor intenta bajarle el precio de referencia al bolso
@@ -110,7 +110,7 @@ FROM FACTURAS f JOIN FACTURASVENTA fv ON fv.id_factura = f.id_factura
 WHERE fv.id_venta = 97802;
 
 -- Paso 15. Camilo también quiere cambiar la factura de su camisa
--- debe fallar: esa factura ya está pagada y no se puede eliminar (tg_facturas)
+-- debe fallar: esa factura ya está pagada y no se puede eliminar (tg_facturas_01_factura_pagada)
 CALL registrar_factura.eliminar(97802);
 RESET ROLE;
 
@@ -124,12 +124,12 @@ CALL registrar_venta.completar(97802);
 SELECT id_venta, estado_venta FROM VENTAS WHERE id_cliente = 97801 ORDER BY id_venta;
 
 -- Paso 17. La mamá de Camilo avisa que el número de su casa termina en 62 y no en 60, y el Vendedor intenta corregirla
--- debe fallar: esa dirección ya se uso en una venta y no se puede modificar (tg_ubicaciones)
+-- debe fallar: esa dirección ya se uso en una venta y no se puede modificar (tg_ubicaciones_04_no_modificar_si_usada)
 CALL mantener_ubicacion.modificar(97802, 'Carrera 100 #11-62', 'Ciudad Jardin', 'Cali', 'Valle', NULL);
 RESET ROLE;
 
 -- Paso 18. El Encargado quiere devolverle al proveedor el primer pedido para pedirlo en otro color
--- debe fallar: ya se vendieron bolsos de esa compra y el stock no alcanza para devolverlos (tg_compras)
+-- debe fallar: ya se vendieron bolsos de esa compra y el stock no alcanza para devolverlos (tg_compras_05_no_cancelar_si_vendidas)
 SET ROLE encargado_inventario;
 CALL registrar_compra.cancelar(97801);
 SELECT id_producto, nombre, stock FROM PRODUCTOS WHERE id_producto IN (97801, 97802) ORDER BY id_producto;
