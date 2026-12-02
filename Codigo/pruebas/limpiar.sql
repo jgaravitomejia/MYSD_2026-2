@@ -27,6 +27,7 @@ ORDER BY tabla;
 \i Unicas.sql
 \i Foraneas.sql
 \i PoblarOK.sql
+\i Imagenes.sql 
 \i Tuplas.sql
 \i Acciones.sql
 \i Disparadores.sql
