@@ -27,7 +27,8 @@ ORDER BY tabla;
 \i Unicas.sql
 \i Foraneas.sql
 \i PoblarOK.sql
-\i Imagenes.sql 
+\i Imagenes.sql
+\i Descripciones.sql
 \i Tuplas.sql
 \i Acciones.sql
 \i Disparadores.sql
@@ -58,7 +59,8 @@ ORDER BY tabla;
 \i Acciones.sql            -- 0
 \i PoblarOK.sql            -- 0
 \i Imagenes.sql            -- 0
-\i PoblarNoOK.sql          -- 44
+\i Descripciones.sql       -- 0
+\i PoblarNoOK.sql          -- 48
 \i TuplasOk.sql            -- 0
 \i TuplasNoOK.sql          -- 10
 \i AccionesOk.sql          -- 3 (las pruebas de RESTRICT)

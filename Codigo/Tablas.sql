@@ -38,7 +38,7 @@ CREATE TABLE UBICACIONES(
 CREATE TABLE PRODUCTOS(
     id_producto         INTEGER         NOT NULL,
     nombre              VARCHAR(50)     NOT NULL,
-    descripcion         VARCHAR(200)    NULL,
+    descripcion         JSONB           NULL, -- TDescripcion: JSON con texto, color, caracteristicas (y ocasion opcional)
     precio_referencia   NUMERIC(12,2)   NOT NULL,
     marca               VARCHAR(30)     NULL,
     stock               INTEGER         NOT NULL,

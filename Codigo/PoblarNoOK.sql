@@ -205,3 +205,19 @@ VALUES (1013, 99999, NULL);
 -- Factura de compra de una factura que no existe. Lo rechaza FK_FACTURASCOMPRA_FACTURAS
 INSERT INTO FACTURASCOMPRA (id_factura, id_compra, numero_remision)
 VALUES (99999, 14, NULL);
+
+-- TDescripcion: descripcion que no es un objeto JSON (es un arreglo). Lo rechaza CK_PRODUCTOS_DESCRIPCION_OBJETO
+INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, estado, fecha_ingreso, imagen_url)
+VALUES (90010, 'Bolso Prueba', '["bolso", "negro"]'::jsonb, 50000, NULL, 10, 'Disponible', '2026-01-10 10:00:00', NULL);
+
+-- TDescripcion: falta el 'texto' (el color y las caracteristicas si estan). Lo rechaza CK_PRODUCTOS_DESCRIPCION_TEXTO
+INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, estado, fecha_ingreso, imagen_url)
+VALUES (90011, 'Bolso Prueba', '{"color": "negro", "caracteristicas": ["asas"]}'::jsonb, 50000, NULL, 10, 'Disponible', '2026-01-10 10:00:00', NULL);
+
+-- TDescripcion: el 'color' es un numero y no un texto. Lo rechaza CK_PRODUCTOS_DESCRIPCION_COLOR
+INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, estado, fecha_ingreso, imagen_url)
+VALUES (90012, 'Bolso Prueba', '{"texto": "Bolso", "color": 5, "caracteristicas": ["asas"]}'::jsonb, 50000, NULL, 10, 'Disponible', '2026-01-10 10:00:00', NULL);
+
+-- TDescripcion: 'caracteristicas' es un arreglo vacio. Lo rechaza CK_PRODUCTOS_DESCRIPCION_CARACTERISTICAS
+INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, estado, fecha_ingreso, imagen_url)
+VALUES (90013, 'Bolso Prueba', '{"texto": "Bolso", "color": "negro", "caracteristicas": []}'::jsonb, 50000, NULL, 10, 'Disponible', '2026-01-10 10:00:00', NULL);

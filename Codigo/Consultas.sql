@@ -239,3 +239,32 @@ WHERE v.estado_venta <> 'Cancelada'
 GROUP BY c.id_cliente, c.nombre, u.ciudad
 ORDER BY monto_total DESC
 LIMIT 5;
+
+
+-- CONSULTAS SOBRE LA DESCRIPCION (JSONB)
+
+-- CJ1. Consultar los productos por característica.
+-- COMO cliente, QUIERO buscar productos por una característica (por ejemplo, 'suela blanca'), PARA PODER elegir
+-- el que mejor se ajusta a lo que busco.
+-- jsonb_array_elements_text vuelve cada elemento del arreglo 'caracteristicas' una fila
+SELECT p.id_producto, p.nombre, p.descripcion->>'color' AS color, c.caracteristica
+FROM PRODUCTOS p
+CROSS JOIN LATERAL jsonb_array_elements_text(p.descripcion->'caracteristicas') AS c(caracteristica)
+WHERE c.caracteristica ILIKE '%suela blanca%' --puede cambiar a la deseada
+ORDER BY p.id_producto;
+
+-- CJ2. Consultar los productos por color.
+-- COMO cliente, QUIERO ver los productos de un color (por ejemplo, 'negro'), PARA PODER elegir según el color que busco.
+-- ->> saca el valor de 'color' como texto
+SELECT p.id_producto, p.nombre, p.descripcion->>'texto' AS descripcion, p.descripcion->>'color' AS color
+FROM PRODUCTOS p
+WHERE p.descripcion->>'color' = 'negro' --puede cambiar al deseado
+ORDER BY p.id_producto;
+
+-- CJ3. Consultar cuántos productos hay de cada color.
+-- COMO administrador, QUIERO saber cuántos productos con descripción hay por color, PARA PODER decidir qué colores reponer.
+SELECT p.descripcion->>'color' AS color, COUNT(*) AS cantidad
+FROM PRODUCTOS p
+WHERE p.descripcion IS NOT NULL
+GROUP BY p.descripcion->>'color'
+ORDER BY cantidad DESC, color;

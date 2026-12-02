@@ -68,6 +68,8 @@ FROM (
            '<div class="card"><img src="data:image/jpeg;base64,' || REPLACE(ENCODE(p.imagen, 'base64'), E'\n', '') || '">'
            || '<h3>' || pt.nombre || '</h3>'
            || '<p>' || pt.tipo_producto || ' - ' || pt.categoria || '</p>'
+           || '<p>' || COALESCE(p.descripcion->>'texto', '') || '</p>'
+           || '<p>Color: ' || COALESCE(p.descripcion->>'color', 'sin dato') || '</p>'
            || '<p class="precio">$' || TO_CHAR(pt.precio_referencia, 'FM999G999G999') || '</p>'
            || '<p>Ref. ' || pt.id_producto || ' - ' || pt.estado || ' - stock ' || pt.stock || '</p></div>' AS tarjeta
     FROM VW_PRODUCTOS_TIPO pt

@@ -8,7 +8,7 @@
 
 -- Paso 1. El encargado registra las Zapatillas Runner de Nike con las 4 que llegaron en la muestra
 SET ROLE encargado_inventario;
-CALL mantener_producto.adicionar_calzado(98001, 'Zapatillas Runner', 'Zapatilla para correr', 320000, 'Nike', 4, NULL,
+CALL mantener_producto.adicionar_calzado(98001, 'Zapatillas Runner', '{"texto": "Zapatilla para correr", "color": "negro", "caracteristicas": ["malla", "suela ligera"]}', 320000, 'Nike', 4, NULL,
                                          40, 'Unisex', 'Zapatilla', 'Malla');
 SELECT p.id_producto, p.nombre, p.marca, p.precio_referencia, p.stock, p.estado, p.fecha_ingreso, c.talla, c.genero
 FROM PRODUCTOS p JOIN CALZADO c ON c.id_producto = p.id_producto

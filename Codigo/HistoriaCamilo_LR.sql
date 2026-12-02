@@ -11,14 +11,14 @@
 -- Paso 1. El Encargado registra los dos productos de temporada: un bolso navideño y una camisa estampada.
 -- Todavía no hay unidades, así que quedan Agotados
 SET ROLE encargado_inventario;
-CALL mantener_producto.adicionar_accesorio(97801, 'Bolso Navideno', 'Bolso rojo de temporada', 189000, 'Totto', 0, NULL,
+CALL mantener_producto.adicionar_accesorio(97801, 'Bolso Navideno', '{"texto": "Bolso rojo de temporada", "color": "rojo", "caracteristicas": ["lona", "asas largas"]}', 189000, 'Totto', 0, NULL,
                                            'Bolso', 'Lona', '30x25 cm');
-CALL mantener_producto.adicionar_ropa(97802, 'Camisa Estampada', 'Camisa con estampado navideno', 59900, 'Pytar', 0, NULL,
+CALL mantener_producto.adicionar_ropa(97802, 'Camisa Estampada', '{"texto": "Camisa con estampado navideno", "color": "blanco", "caracteristicas": ["algodon", "estampado navideno"]}', 59900, 'Pytar', 0, NULL,
                                       'M', 'Unisex', 'Camisa', 'Algodon');
 SELECT id_producto, nombre, precio_referencia, stock, estado FROM PRODUCTOS WHERE id_producto IN (97801, 97802) ORDER BY id_producto;
 
 -- Paso 2. Por error registró el bolso dos veces; como el repetido no tiene compras ni ventas, lo elimina
-CALL mantener_producto.adicionar_accesorio(97803, 'Bolso Navideno', 'Bolso rojo de temporada', 189000, 'Totto', 0, NULL,
+CALL mantener_producto.adicionar_accesorio(97803, 'Bolso Navideno', '{"texto": "Bolso rojo de temporada", "color": "rojo", "caracteristicas": ["lona", "asas largas"]}', 189000, 'Totto', 0, NULL,
                                            'Bolso', 'Lona', '30x25 cm');
 CALL mantener_producto.eliminar(97803);
 SELECT COUNT(*) AS bolsos_repetidos FROM PRODUCTOS WHERE id_producto = 97803; --0: se borró junto con su tipo

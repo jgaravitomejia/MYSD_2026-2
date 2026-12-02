@@ -1,0 +1,36 @@
+[
+  {
+    "caso": "arreglo en vez de objeto",
+    "json": [
+      "bolso",
+      "negro"
+    ]
+  },
+  {
+    "caso": "falta texto",
+    "json": {
+      "color": "negro",
+      "caracteristicas": [
+        "asas"
+      ]
+    }
+  },
+  {
+    "caso": "color numerico",
+    "json": {
+      "texto": "Bolso",
+      "color": 5,
+      "caracteristicas": [
+        "asas"
+      ]
+    }
+  },
+  {
+    "caso": "caracteristicas vacio",
+    "json": {
+      "texto": "Bolso",
+      "color": "negro",
+      "caracteristicas": []
+    }
+  }
+]

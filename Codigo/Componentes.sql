@@ -155,7 +155,7 @@ END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 CREATE SCHEMA IF NOT EXISTS mantener_producto;
 
 -- El producto se registra con su tipo; el estado lo asigna tg_productos_01_estado_inicial
-CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_ropa(p_id INTEGER, p_nombre VARCHAR, p_descripcion VARCHAR, p_precio NUMERIC,
+CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_ropa(p_id INTEGER, p_nombre VARCHAR, p_descripcion JSONB, p_precio NUMERIC,
     p_marca VARCHAR, p_stock INTEGER, p_imagen_url VARCHAR, p_talla VARCHAR, p_genero VARCHAR, p_categoria VARCHAR, p_material VARCHAR) AS $$
 BEGIN
     INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, imagen_url)
@@ -163,7 +163,7 @@ BEGIN
     INSERT INTO ROPA (id_producto, talla, genero, categoria_ropa, material) VALUES (p_id, p_talla, p_genero, p_categoria, p_material);
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
-CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_calzado(p_id INTEGER, p_nombre VARCHAR, p_descripcion VARCHAR, p_precio NUMERIC,
+CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_calzado(p_id INTEGER, p_nombre VARCHAR, p_descripcion JSONB, p_precio NUMERIC,
     p_marca VARCHAR, p_stock INTEGER, p_imagen_url VARCHAR, p_talla INTEGER, p_genero VARCHAR, p_categoria VARCHAR, p_material VARCHAR) AS $$
 BEGIN
     INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, imagen_url)
@@ -171,7 +171,7 @@ BEGIN
     INSERT INTO CALZADO (id_producto, talla, genero, categoria_calzado, material) VALUES (p_id, p_talla, p_genero, p_categoria, p_material);
 END; $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
-CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_accesorio(p_id INTEGER, p_nombre VARCHAR, p_descripcion VARCHAR, p_precio NUMERIC,
+CREATE OR REPLACE PROCEDURE mantener_producto.adicionar_accesorio(p_id INTEGER, p_nombre VARCHAR, p_descripcion JSONB, p_precio NUMERIC,
     p_marca VARCHAR, p_stock INTEGER, p_imagen_url VARCHAR, p_categoria VARCHAR, p_material VARCHAR, p_dimensiones VARCHAR) AS $$
 BEGIN
     INSERT INTO PRODUCTOS (id_producto, nombre, descripcion, precio_referencia, marca, stock, imagen_url)

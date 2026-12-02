@@ -109,3 +109,23 @@ ALTER TABLE COMPRAS
 ALTER TABLE FACTURAS
     ADD CONSTRAINT CK_FACTURAS_ESTADOFACTURA
     CHECK (estado_factura IN ('Emitida', 'Pagada', 'Anulada'));
+-- TDescripcion: PRODUCTOS.descripcion es un JSON (JSONB). PostgreSQL solo valida la sintaxis; la estructura se valida aqui.
+-- Esquema: objeto con 'texto' (1-200), 'color' (1-30) y 'caracteristicas' (arreglo de 1 o mas textos no vacios).
+-- COALESCE/CASE: si la clave falta o el JSON no es objeto, el CHECK da FALSE y no NULL (un CHECK en NULL deja pasar la fila).
+ALTER TABLE PRODUCTOS ADD CONSTRAINT CK_PRODUCTOS_DESCRIPCION_OBJETO
+    CHECK (descripcion IS NULL OR jsonb_typeof(descripcion) = 'object');
+
+ALTER TABLE PRODUCTOS ADD CONSTRAINT CK_PRODUCTOS_DESCRIPCION_TEXTO
+    CHECK (descripcion IS NULL OR COALESCE(jsonb_typeof(descripcion->'texto') = 'string'
+           AND LENGTH(descripcion->>'texto') BETWEEN 1 AND 200, FALSE));
+
+ALTER TABLE PRODUCTOS ADD CONSTRAINT CK_PRODUCTOS_DESCRIPCION_COLOR
+    CHECK (descripcion IS NULL OR COALESCE(jsonb_typeof(descripcion->'color') = 'string'
+           AND LENGTH(descripcion->>'color') BETWEEN 1 AND 30, FALSE));
+
+ALTER TABLE PRODUCTOS ADD CONSTRAINT CK_PRODUCTOS_DESCRIPCION_CARACTERISTICAS
+    CHECK (descripcion IS NULL OR
+           CASE WHEN jsonb_typeof(descripcion->'caracteristicas') = 'array'
+                THEN jsonb_array_length(descripcion->'caracteristicas') >= 1
+                     AND NOT jsonb_path_exists(descripcion, '$.caracteristicas[*] ? (@.type() != "string" || @ == "")')
+                ELSE FALSE END);
