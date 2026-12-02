@@ -53,7 +53,7 @@ ROLLBACK;
 
 
 -- Prueba 7: Mantener producto, modificar
--- Del producto solo se pueden modificar el precio de referencia, el stock y el estado.
+-- Del producto solo se pueden modificar el precio de referencia, el stock, el estado y la imagen.
 BEGIN;
 UPDATE PRODUCTOS SET nombre = 'Nombre Cambiado' WHERE id_producto = 1; --error esperado: A0007
 ROLLBACK;

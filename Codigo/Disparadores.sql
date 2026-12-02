@@ -298,14 +298,14 @@ CREATE OR REPLACE TRIGGER tg_productos_01_estado_inicial
 
 
 -- Modificar
--- tg.restringe: del producto solo se pueden modificar el precio de referencia, el stock y el estado
+-- tg.restringe: del producto solo se pueden modificar el precio de referencia, el stock, el estado y la imagen
 CREATE OR REPLACE FUNCTION fn_productos_02_solo_precio_stock_estado()
 RETURNS TRIGGER AS $$
 BEGIN
     IF (NEW.id_producto, NEW.nombre, NEW.descripcion, NEW.marca, NEW.fecha_ingreso, NEW.imagen_url)
        IS DISTINCT FROM (OLD.id_producto, OLD.nombre, OLD.descripcion, OLD.marca, OLD.fecha_ingreso, OLD.imagen_url) THEN
-        RAISE EXCEPTION USING MESSAGE = 'Del producto solo se pueden modificar el precio de referencia, el stock y el estado.',
-        ERRCODE = 'A0007';
+        RAISE EXCEPTION USING MESSAGE = 'Del producto solo se pueden modificar el precio de referencia, el stock, el estado y la imagen.',
+                ERRCODE = 'A0007';
     END IF;
 
     RETURN NEW;

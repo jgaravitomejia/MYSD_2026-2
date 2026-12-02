@@ -44,7 +44,8 @@ CREATE TABLE PRODUCTOS(
     stock               INTEGER         NOT NULL,
     estado              VARCHAR(20)     NOT NULL,
     fecha_ingreso       TIMESTAMP       NOT NULL   DEFAULT CURRENT_TIMESTAMP,
-    imagen_url          VARCHAR(250)    NULL
+    imagen_url          VARCHAR(250)    NULL,
+    imagen              BYTEA           NULL -- fotos del producto, el catalogo la muestra
 );
 
 CREATE TABLE ROPA(

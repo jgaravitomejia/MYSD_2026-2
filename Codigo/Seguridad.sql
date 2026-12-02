@@ -32,7 +32,7 @@ GRANT EXECUTE ON FUNCTION mantener_producto.consultar_disponibles() TO vendedor;
 -- que quisiera o inventarse unidades sin pasar por ninguna compra. Ahora solo los mira, las
 -- unidades se descuentan solas cuando el vendedor registra la venta con su componente.
 GRANT SELECT ON UBICACIONES, VENTAS, DETALLESDEVENTAS, PRODUCTOS TO vendedor;
-GRANT SELECT ON ROPA, CALZADO, ACCESORIOS, FACTURAS, FACTURASVENTA, VW_PRODUCTOS_TIPO TO vendedor;
+GRANT SELECT ON ROPA, CALZADO, ACCESORIOS, FACTURAS, FACTURASVENTA, VW_PRODUCTOS_TIPO, VW_CATALOGO_HTML TO vendedor;
 -- De los clientes el vendedor ve todo menos las notas internas. Para ver el contacto junto con
 -- la dirección principal tiene la vista de contacto de clientes.
 GRANT SELECT (id_cliente, nombre, telefono, correo, fecha_registro, fecha_retiro) ON CLIENTES TO vendedor;

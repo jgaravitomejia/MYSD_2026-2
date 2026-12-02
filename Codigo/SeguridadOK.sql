@@ -9,6 +9,13 @@ CALL registrar_venta.adicionar(97301, 97301, 'Efectivo', 'Domicilio', NULL, NULL
 CALL registrar_venta.adicionar_producto(97301, 12, 1, 50000, NULL);
 -- Otro cliente que nunca compro; despues pide que le borren sus datos
 CALL mantener_cliente.adicionar(97302, 'Cliente Sin Compras', '3003330002', NULL, NULL, 97302, 'Calle 2 #2-02', NULL, 'Bogota', 'Cundinamarca', NULL);
+-- Para mostrarle productos al cliente, el vendedor abre el catalogo con fotos
+DO $$
+BEGIN
+    ASSERT (SELECT LENGTH(pagina) > 1000 FROM VW_CATALOGO_HTML), 'El vendedor no pudo abrir el catalogo';
+    RAISE NOTICE 'Seguridad OK: el vendedor abrio el catalogo con fotos';
+END $$;
+
 BEGIN;
 SELECT registrar_venta.consultar_venta(97301);
 FETCH ALL IN cur_venta;

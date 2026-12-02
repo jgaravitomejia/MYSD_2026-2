@@ -56,6 +56,7 @@ ORDER BY tabla;
 \i Tuplas.sql              -- 0
 \i Acciones.sql            -- 0
 \i PoblarOK.sql            -- 0
+\i Imagenes.sql            -- 0
 \i PoblarNoOK.sql          -- 44
 \i TuplasOk.sql            -- 0
 \i TuplasNoOK.sql          -- 10

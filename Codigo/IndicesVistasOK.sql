@@ -97,3 +97,14 @@ EXPLAIN
 SELECT id_compra, fecha_compra
 FROM COMPRAS
 WHERE id_proveedor = 1;
+
+-- Catalogo con fotos: la vista arma la pagina con una tarjeta <img> por cada producto que tiene imagen
+DO $$
+DECLARE v_con_imagen INTEGER; v_tarjetas INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_con_imagen FROM PRODUCTOS WHERE imagen IS NOT NULL;
+    SELECT (LENGTH(pagina) - LENGTH(REPLACE(pagina, '<img ', ''))) / 5 INTO v_tarjetas FROM VW_CATALOGO_HTML;
+    ASSERT v_con_imagen = 69, 'Deberia haber 69 productos con imagen';
+    ASSERT v_tarjetas = v_con_imagen, 'La pagina no trae una tarjeta por cada imagen';
+    RAISE NOTICE 'Catalogo OK: % productos con imagen y % tarjetas en la pagina', v_con_imagen, v_tarjetas;
+END $$;
